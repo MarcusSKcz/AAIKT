@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <title>MYTH.EXE</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+
+<div id="game-viewport">
+    <div id="floor-indicator" style="font-family: monospace; color: #00ff00; font-weight: bold; margin-bottom: 5px;">&gt; LOCATION: THE_MAINFRAME // SECTOR_[01]/[10]</div>
+    <canvas id="map-canvas" width="400" height="400"></canvas>
+
+    <div id="battle-container" style="display: none;">
+        <div id="turn-text">&gt; ENCOUNTER_LOG: GLITCH DETECTED</div>
+
+        <div id="enemy-view-window" class="terminal-box">
+            <div class="tag">[TARGET DETECTED]</div>
+
+            <pre id="enemy-ascii-art"></pre>
+
+            <div id="enemy-display-core">
+                <div id="e-name-txt">CORE_VIRUS.EXE</div>
+                <div class="bar-container">
+                    <div class="bar-bg"><div id="e-hp-bar"></div></div>
+                    <div id="e-hp-txt">INTEGRITY: ??/??</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="battle-control-panel">
+            <div id="actions" class="terminal-box">
+                <div class="tag">[COMMAND_LINE]</div>
+                <div id="main-battle-menu">
+                    <button id="btn-attack" class="cmd-btn" onclick="act('attack')">&gt; execute_attack.bin</button>
+                    <button id="btn-skill" class="cmd-btn" onclick="act('skill')">&gt; inject_fire_agi.sh</button>
+                    <button id="btn-zio" class="cmd-btn" onclick="act('zio_skill')" style="display: none;">&gt; inject_electro_zio.sh</button>
+                    <button id="btn-heal" class="cmd-btn" onclick="act('heal')">&gt; run_dia_repair.patch</button>
+                    <button id="btn-guard" class="cmd-btn" onclick="act('guard')">&gt; deploy_firewall.sys</button>
+                    <button id="btn-hardware-menu" class="cmd-btn" onclick="toggleHardwareMenu()">&gt; shift_hardware.sys</button>
+                    <button id="btn-undo" class="cmd-btn" onclick="undoLastAction()" style="color: #ff3333;">&gt; [ UNDO_LAST_TRANSACTION ]</button>
+                </div>
+
+                <div id="hardware-options" style="display: none;">
+                    <button class="cmd-btn" onclick="selectHardware('thermal')">&gt; LOAD: THERMAL_RIG_v1 (FIRE)</button>
+                    <button class="cmd-btn" onclick="selectHardware('tesla')">&gt; LOAD: TESLA_CORE_v2 (ELEC)</button>
+                    <button class="cmd-btn" onclick="cancelHardwareMenu()">&gt; [ CANCEL_SHIFT ]</button>
+                </div>
+            </div>
+
+            <div id="player-side" class="terminal-box">
+                <div class="tag">[HOST STATUS]</div>
+
+                <div class="bar-container">
+                    <span>HP_SHIELD:</span>
+                    <div class="bar-bg player-hp"><div id="p-hp-bar"></div></div>
+                    <span id="p-hp-txt">60/60</span>
+                </div>
+
+                <div class="bar-container">
+                    <span>SP_MEMORY:</span>
+                    <div class="bar-bg player-sp"><div id="p-sp-bar"></div></div>
+                    <span id="p-sp-txt">20/20</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="js/observers.js"></script>
+<script src="js/strategies.js"></script>
+<script src="js/factory.js"></script>
+<script src="js/state.js"></script>
+<script src="js/map.js"></script>
+<script src="js/command.js"></script>
+<script src="js/prototype.js"></script>
+<script src="js/mediator.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

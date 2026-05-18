@@ -1,0 +1,366 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+:root {
+    --theme-color: #00ff00;
+    --theme-glow: rgba(0, 255, 0, 0.4);
+    --pixel: 'Press Start 2P', monospace;
+    --bg: #020205;
+    --panel: #000000;
+    --border: #005500;
+    --accent: #00ff00;
+    --accent-alt: #33ff33;
+    --text: #ffffff;
+    --dim: #555566;
+}
+
+[data-theme="green"] { --theme-color: #00ff00 !important; --theme-glow: rgba(0, 255, 0, 0.4) !important; }
+[data-theme="blue"]  { --theme-color: #00aaff !important; --theme-glow: rgba(0, 170, 255, 0.4) !important; }
+[data-theme="red"]   { --theme-color: #ff3333 !important; --theme-glow: rgba(255, 51, 51, 0.4) !important; }
+[data-theme="white"] { --theme-color: #ffffff !important; --theme-glow: rgba(255, 255, 255, 0.6) !important; }
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: var(--bg);
+    color: var(--theme-color) !important;
+    text-shadow: 0 0 6px var(--theme-glow) !important;
+    font-family: 'Courier New', Courier, monospace;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+    transition: color 0.5s ease, text-shadow 0.5s ease;
+}
+
+#game-viewport {
+    width: 600px;
+    margin: 20px auto;
+    box-sizing: border-box;
+}
+
+#map-canvas {
+    width: 600px;
+    height: 600px;
+    display: block;
+    margin: 0 auto;
+    border: 1px solid var(--theme-color, #005500);
+    background: var(--bg);
+}
+
+#turn-text {
+    text-align: center;
+    font-weight: bold;
+    font-size: 16px;
+    color: var(--theme-color, #33ff33);
+    margin-bottom: 15px;
+    text-shadow: 0 0 8px var(--theme-glow, #00ff00);
+    animation: blink 1s infinite alternate;
+    border: 0;
+    background: transparent;
+    padding: 0;
+}
+
+#battle-control-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+#enemy-view-window {
+    height: 320px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    text-align: center;
+    padding: 15px;
+    background-color: #000000;
+    box-sizing: border-box;
+    overflow: hidden;
+    margin-bottom: 15px;
+}
+
+#actions, #player-side {
+    height: 180px;
+    box-sizing: border-box;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+#actions {
+    height: auto;
+    min-height: 240px;
+    padding-bottom: 15px;
+}
+
+#enemy-ascii-art {
+    margin: auto !important;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 18px;
+    line-height: 1.15 !important;
+    color: var(--accent-alt);
+    white-space: pre;
+    text-align: left;
+}
+
+#enemy-display-core {
+    width: 100%;
+    text-align: center;
+    border-top: 1px dashed #004400;
+    padding-top: 10px;
+    background-color: #050a05;
+    box-sizing: border-box;
+}
+
+#enemy-display-core .bar-container {
+    width: 60%;
+    margin: 5px auto 0 auto;
+}
+
+#e-name-txt {
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: var(--accent-alt);
+    text-transform: uppercase;
+}
+
+.bar-container {
+    margin: 8px 0;
+    font-size: 12px;
+}
+
+.bar-bg {
+    width: 100%;
+    height: 12px !important;
+    background-color: #101510 !important;
+    border: 1px solid var(--theme-color, #005500) !important;
+    box-sizing: border-box;
+    margin-bottom: 4px;
+}
+
+#e-hp-bar {
+    height: 100%;
+    background-color: #ff3333 !important;
+    width: 100%;
+    transition: width 0.3s;
+}
+
+.player-hp #p-hp-bar {
+    height: 100%;
+    background-color: #33ff33 !important;
+    width: 100%;
+    transition: width 0.3s;
+}
+
+.player-sp #p-sp-bar {
+    height: 100%;
+    background-color: #00aaff !important;
+    width: 100%;
+    transition: width 0.3s;
+}
+
+#p-hp-bar, .hp-bar-fill {
+    background-color: #33ff33 !important;
+}
+
+#p-sp-bar, .sp-bar-fill {
+    background-color: #00aaff !important;
+}
+
+#e-hp-bar, .enemy-bar-fill {
+    background-color: #ff3333 !important;
+}
+
+.bar-bg, [class*="bar-fill"], [class*="progress"] {
+    height: 12px !important;
+}
+
+[class*="bar-fill"], [class*="progress"] {
+    height: 100% !important;
+}
+
+.terminal-box {
+    border: 1px solid var(--theme-color, #00ff00);
+    background-color: #050a05;
+    padding: 10px;
+    margin-bottom: 10px;
+    position: relative;
+    box-shadow: 0 0 10px var(--theme-glow, rgba(0, 255, 0, 0.2));
+}
+
+.tag {
+    position: absolute;
+    top: -8px;
+    left: 10px;
+    background: var(--bg);
+    font-size: 10px;
+    color: var(--accent);
+    padding: 0 5px;
+}
+
+.cmd-btn {
+    border: 1px solid transparent !important;
+    background: none;
+    font-family: monospace;
+    font-size: 14px;
+    padding: 4px 12px !important;
+    color: var(--theme-color, #00ff00) !important;
+    cursor: pointer;
+    text-align: left;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+    display: block;
+    width: 100%;
+}
+
+.cmd-btn:hover:not(:disabled) {
+    background-color: var(--theme-color);
+    color: #000000 !important;
+    font-weight: bold;
+    padding-left: 10px;
+}
+
+.cmd-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+#log-panel {
+    height: 80px;
+    overflow-y: auto;
+    padding: 8px 12px;
+    background: #050a05;
+    border: 1px solid var(--theme-color, #005500);
+    margin-bottom: 10px;
+    box-sizing: border-box;
+}
+
+.log-entry {
+    font-family: monospace;
+    font-size: 13px;
+    line-height: 1.4;
+    margin-bottom: 2px;
+    padding-left: 8px;
+    border-left: 2px solid transparent;
+}
+
+.log-player { color: #4a8ae8; border-left-color: #4a8ae8; }
+.log-enemy  { color: #ff3333; border-left-color: #ff3333; }
+.log-system { color: var(--theme-color); border-left-color: var(--theme-color); }
+.log-heal   { color: #4ae880; border-left-color: #4ae880; }
+
+#btn-undo,
+.cmd-btn:last-child,
+.cmd-btn[onclick*="undo"] {
+    color: #ff3333 !important;
+}
+
+#btn-undo:hover:not(:disabled),
+.cmd-btn:last-child:hover:not(:disabled),
+.cmd-btn[onclick*="undo"]:hover:not(:disabled) {
+    background-color: #ff3333 !important;
+    color: #000000 !important;
+}
+
+#overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.88);
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 16px;
+}
+
+#overlay.show {
+    display: flex;
+}
+
+#overlay-title {
+    font-size: 16px;
+    letter-spacing: 4px;
+}
+
+#overlay-sub {
+    font-size: 8px;
+    color: var(--dim);
+}
+
+.window, #enemy-view-window, #player-status-window, pre {
+    border: 1px solid var(--theme-color, #00ff00) !important;
+    box-shadow: 0 0 10px var(--theme-glow, rgba(0, 255, 0, 0.4)) !important;
+    transition: border-color 0.5s ease, box-shadow 0.5s ease;
+    background-color: #000000;
+}
+
+#enemy-ascii-art,
+pre {
+    border: none !important;
+    box-shadow: none !important;
+    background: none !important;
+}
+
+#player-sprite {
+    margin: 0 auto;
+}
+
+@keyframes blink {
+    from { opacity: 1; }
+    to { opacity: 0.4; }
+}
+
+@keyframes shake {
+    0% { transform: translateY(0); }
+    20% { transform: translateY(-6px); }
+    40% { transform: translateY(5px); }
+    60% { transform: translateY(-4px); }
+    80% { transform: translateY(3px); }
+    100% { transform: translateY(0); }
+}
+
+@keyframes player-hit-glow {
+    0% {
+        border-color: #00ffff !important;
+        color: #00ffff !important;
+        box-shadow: inset 0 0 20px #00ffff !important;
+    }
+    100% {
+        border-color: #00ff00 !important;
+        color: #00ff00 !important;
+        box-shadow: none !important;
+    }
+}
+
+@keyframes enemy-hit-glow {
+    0% {
+        border-color: #ff0000 !important;
+        color: #ff0000 !important;
+        box-shadow: inset 0 0 20px #ff0000 !important;
+    }
+    100% {
+        border-color: #00ff00 !important;
+        color: #00ff00 !important;
+        box-shadow: none !important;
+    }
+}
+
+/* Naviazanie tried striktne na jedno jediné horné okno */
+#enemy-view-window.player-attack-flash {
+    animation: player-hit-glow 0.3s ease-in-out forwards !important;
+}
+
+#enemy-view-window.enemy-attack-flash {
+    animation: enemy-hit-glow 0.35s ease-in-out forwards !important;
+}

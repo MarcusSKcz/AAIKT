@@ -1,0 +1,23 @@
+/* Tartarus theme variable mappings using body[data-theme] attribute */
+body[data-theme="green"] { --theme-color: #00ff00; --theme-glow: rgba(0, 255, 0, 0.4); }
+body[data-theme="blue"]  { --theme-color: #00aaff; --theme-glow: rgba(0, 170, 255, 0.4); }
+body[data-theme="red"]   { --theme-color: #ff3333; --theme-glow: rgba(255, 51, 51, 0.4); }
+body[data-theme="white"] { --theme-color: #ffffff; --theme-glow: rgba(255, 255, 255, 0.6); }
+
+body {
+    color: var(--theme-color) !important;
+    text-shadow: 0 0 6px var(--theme-glow) !important;
+    transition: color 0.5s ease, text-shadow 0.5s ease;
+}
+
+.window, #enemy-view-window, #player-status-window, pre {
+    border: 1px solid var(--theme-color) !important;
+    box-shadow: 0 0 10px var(--theme-glow) !important;
+    transition: border 0.5s ease, box-shadow 0.5s ease;
+}
+
+.cmd-btn {
+    border: 1px solid var(--theme-color) !important;
+    color: var(--theme-color) !important;
+    transition: all 0.2s ease;
+}
