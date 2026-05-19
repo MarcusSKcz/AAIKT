@@ -9,7 +9,8 @@ class PlayerObserver extends Observers {
         const p = gs.player;
         const pct = p.hp / p.mhp * 100;
         const hwOptions = document.getElementById('hardware-options');
-        if (hwOptions && hwOptions.style.display === 'block') return;
+        const buffOptions = document.getElementById('buff-options');
+        if ((hwOptions && hwOptions.style.display === 'block') || (buffOptions && buffOptions.style.display === 'block')) return;
         const allowed = p.getAvailableSkills ? p.getAvailableSkills() : ['attack', 'skill', 'heal', 'guard'];
 
         document.getElementById('p-hp-bar').style.width = pct + '%';
@@ -22,13 +23,13 @@ class PlayerObserver extends Observers {
         if (skillBtn) {
             skillBtn.style.display = allowed.includes('skill') ? '' : 'none';
             skillBtn.textContent = `> inject_fire_agi.sh (${p.hardware ? p.hardware.name : 'RIG'})`;
-            skillBtn.disabled = p.sp < 6 || gs.phase !== 'player';
+            skillBtn.disabled = p.sp < 5 || gs.phase !== 'player';
         }
         const zioBtn = document.getElementById('btn-zio');
         if (zioBtn) {
             zioBtn.style.display = allowed.includes('zio_skill') ? '' : 'none';
             zioBtn.textContent = '> inject_electro_zio.sh';
-            zioBtn.disabled = p.sp < 6 || gs.phase !== 'player';
+            zioBtn.disabled = p.sp < 5 || gs.phase !== 'player';
         }
         const scanBtn = document.getElementById('btn-scan');
         if (scanBtn) {
@@ -38,7 +39,30 @@ class PlayerObserver extends Observers {
         if (negotiateBtn) {
             negotiateBtn.disabled = gs.phase !== 'player';
         }
-        document.getElementById('btn-heal').disabled  = p.sp < 4 || gs.phase !== 'player';
+        const escapeBtn = document.getElementById('btn-escape');
+        if (escapeBtn) {
+            escapeBtn.disabled = gs.phase !== 'player';
+        }
+        const buffBtn = document.getElementById('btn-buff-menu');
+        if (buffBtn) {
+            buffBtn.disabled = gs.phase !== 'player';
+        }
+        const playerSide = document.getElementById('player-side');
+        if (playerSide) {
+            let buffsEl = document.getElementById('player-buffs-txt');
+            if (!buffsEl) {
+                buffsEl = document.createElement('div');
+                buffsEl.id = 'player-buffs-txt';
+                playerSide.appendChild(buffsEl);
+            }
+            const pb = gs.playerBuffs || { tarukaja: 0, rakukaja: 0, sukukaja: 0 };
+            const chunks = [];
+            if ((pb.tarukaja || 0) > 0) chunks.push(`OVERCLOCK(${pb.tarukaja})`);
+            if ((pb.rakukaja || 0) > 0) chunks.push(`FIREWALL(${pb.rakukaja})`);
+            if ((pb.sukukaja || 0) > 0) chunks.push(`LOW_LATENCY(${pb.sukukaja})`);
+            buffsEl.textContent = chunks.length > 0 ? `BUFFS: ${chunks.join(', ')}` : 'BUFFS: NONE';
+        }
+        document.getElementById('btn-heal').disabled  = p.sp < 5 || gs.phase !== 'player';
         document.getElementById('btn-attack').disabled = gs.phase !== 'player';
         document.getElementById('btn-guard').disabled  = gs.phase !== 'player';
     }
@@ -87,12 +111,21 @@ class EnemyObserver extends Observers {
                 coreEl.appendChild(statusEl);
             }
 
+            let personalityEl = document.getElementById('e-personality-txt');
+            if (!personalityEl) {
+                personalityEl = document.createElement('div');
+                personalityEl.id = 'e-personality-txt';
+                coreEl.appendChild(personalityEl);
+            }
+
             const weakness = String(e.weakness || e.weak || 'none').toUpperCase();
             weakEl.textContent = e.scanned ? `WEAKNESS: ${weakness}` : 'WEAKNESS: UNKNOWN';
             const statusText = typeof StatusDecoratorManager !== 'undefined'
                 ? StatusDecoratorManager.getStatusText(gs.enemy)
                 : 'CLEAN';
             statusEl.textContent = `STATUS: ${statusText}`;
+            const personality = e.personality ? String(e.personality).toUpperCase() : null;
+            personalityEl.textContent = e.scanned && personality ? `PERSONALITY: ${personality}` : 'PERSONALITY: UNKNOWN';
         }
     }
 }
@@ -133,10 +166,11 @@ class AllyObserver extends Observers {
         const allyEl = document.getElementById('ally-status');
         if (!allyEl) return;
 
+        allyEl.classList.remove('ally-sync-high', 'ally-sync-mid', 'ally-sync-low');
         const total = Array.isArray(gs.allies) ? gs.allies.length : 0;
         if (!gs.ally || total === 0) {
             allyEl.classList.remove('fused-ally');
-            allyEl.textContent = 'ALLY_PROCESS: NONE | Q: switch ally';
+            allyEl.textContent = 'ALLY_PROCESS: NONE';
             return;
         }
 
@@ -144,12 +178,20 @@ class AllyObserver extends Observers {
         if (idx < 0) idx = 0;
         if (idx >= total) idx = total - 1;
         const fusedSuffix = gs.ally.fused ? ' FUSED' : '';
+        const sync = Math.max(0, Math.min(100, Number(gs.ally.sync) || 50));
+        if (sync >= 70) {
+            allyEl.classList.add('ally-sync-high');
+        } else if (sync < 40) {
+            allyEl.classList.add('ally-sync-low');
+        } else {
+            allyEl.classList.add('ally-sync-mid');
+        }
         if (gs.ally.fused) {
             allyEl.classList.add('fused-ally');
         } else {
             allyEl.classList.remove('fused-ally');
         }
-        allyEl.textContent = `ALLY_PROCESS: ${gs.ally.name} [${gs.ally.type}]${fusedSuffix} (${idx + 1}/${total}) | Q: switch ally`;
+        allyEl.textContent = `ALLY_PROCESS: ${gs.ally.name} [${gs.ally.type}]${fusedSuffix} SYNC: ${sync}% (${idx + 1}/${total})`;
     }
 }
 
@@ -160,15 +202,6 @@ class CompendiumObserver extends Observers {
 
         const comp = gs.compendium instanceof Map ? gs.compendium : new Map();
         const total = comp.size;
-        let bosses = 0;
-        for (const entry of comp.values()) {
-            if (entry && entry.boss) bosses++;
-        }
-
-        if (bosses > 0) {
-            compEl.textContent = `COMPENDIUM: ${total} ENTRIES / BOSS DATA: ${bosses}`;
-            return;
-        }
         compEl.textContent = `COMPENDIUM: ${total} ENTRIES`;
     }
 }
@@ -190,7 +223,7 @@ class AlignmentObserver extends Observers {
             route = 'CHAOS';
         }
 
-        alignmentEl.textContent = `ALIGNMENT: ORDER ${order} / CHAOS ${chaos} / NULL ${nul} | ROUTE: ${route}`;
+        alignmentEl.textContent = `ALIGNMENT: ${route}`;
     }
 }
 
@@ -214,5 +247,24 @@ class CreditsObserver extends Observers {
         const el = document.getElementById('credits-status');
         if (!el) return;
         el.textContent = `CACHE_CREDITS: ${gs.credits || 0}`;
+    }
+}
+
+class ObjectiveObserver extends Observers {
+    update(gs) {
+        const objectiveEl = document.getElementById('objective-status');
+        const bossEl = document.getElementById('boss-progress-status');
+        if (!objectiveEl && !bossEl) return;
+
+        const defeated = typeof MAP !== 'undefined' && MAP && MAP.defeatedBossFloors instanceof Set
+            ? MAP.defeatedBossFloors.size
+            : 0;
+
+        if (objectiveEl) {
+            objectiveEl.textContent = 'OBJECTIVE: REACH SECTOR 15';
+        }
+        if (bossEl) {
+            bossEl.textContent = `BOSSES: ${defeated}/3`;
+        }
     }
 }

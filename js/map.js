@@ -298,7 +298,7 @@ const MAP = {
     init() {
         this.canvas = document.getElementById('map-canvas');
         this.ctx = this.canvas.getContext('2d');
-        this.nextEncounter = 4 + Math.floor(Math.random() * 5);
+        this.nextEncounter = 8 + Math.floor(Math.random() * 7);
 
         // Vygenerujeme prve poschodie
         this.generateFloor(20, 15);
@@ -532,6 +532,14 @@ const MAP = {
                 if (typeof closeShopTerminal === 'function') {
                     closeShopTerminal();
                 }
+                if (typeof closeHelpOverlay === 'function') {
+                    closeHelpOverlay();
+                }
+                return;
+            }
+
+            const helpOverlay = document.getElementById('help-overlay');
+            if (helpOverlay && helpOverlay.classList.contains('show')) {
                 return;
             }
 
@@ -721,7 +729,7 @@ const MAP = {
     checkEncounter() {
         if (this.steps >= this.nextEncounter) {
             this.steps = 0;
-            this.nextEncounter = 6 + Math.floor(Math.random() * 6);
+            this.nextEncounter = 8 + Math.floor(Math.random() * 7);
             console.log('GLITCH DETECTED! Spustam boj...');
             startBattle();
         }

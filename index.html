@@ -10,12 +10,18 @@
 <body>
 
 <div id="game-viewport">
-    <div id="floor-indicator" style="font-family: monospace; color: #00ff00; font-weight: bold; margin-bottom: 5px;">&gt; LOCATION: THE_MAINFRAME // SECTOR_[01]/[10]</div>
-    <div id="system-phase-status">SYSTEM_PHASE: 0/8 [NEW]</div>
-    <div id="alignment-status">ALIGNMENT: ORDER 0 / CHAOS 0 / NULL 0</div>
-    <div id="compendium-status">COMPENDIUM: 0 ENTRIES</div>
-    <div id="credits-status">CACHE_CREDITS: 0</div>
-    <div id="save-status">SAVE: NONE</div>
+    <div id="top-hud">
+        <div id="floor-indicator" style="font-family: monospace; color: #00ff00; font-weight: bold; margin-bottom: 5px;">&gt; LOCATION: THE_MAINFRAME // SECTOR_[01]/[10]</div>
+        <div id="hud-grid">
+            <div id="system-phase-status" class="hud-item">SYSTEM_PHASE: 0/8 [NEW]</div>
+            <div id="alignment-status" class="hud-item">ALIGNMENT: NULL</div>
+            <div id="compendium-status" class="hud-item">COMPENDIUM: 0 ENTRIES</div>
+            <div id="credits-status" class="hud-item">CACHE_CREDITS: 0</div>
+            <div id="save-status" class="hud-item">SAVE: NONE</div>
+            <div id="boss-progress-status" class="hud-item">BOSSES: 0/3</div>
+            <div id="objective-status" class="hud-item hud-full">OBJECTIVE: REACH SECTOR 15</div>
+        </div>
+    </div>
     <canvas id="map-canvas" width="400" height="400"></canvas>
 
     <div id="battle-container" style="display: none;">
@@ -42,10 +48,12 @@
                     <button id="btn-attack" class="cmd-btn" onclick="act('attack')">&gt; execute_attack.bin</button>
                     <button id="btn-scan" class="cmd-btn" onclick="act('scan')">&gt; scan_target.exe</button>
                     <button id="btn-negotiate" class="cmd-btn" onclick="act('negotiate')">&gt; negotiate_protocol.exe</button>
+                    <button id="btn-escape" class="cmd-btn" onclick="act('escape')">&gt; emergency_escape.exe</button>
                     <button id="btn-skill" class="cmd-btn" onclick="act('skill')">&gt; inject_fire_agi.sh</button>
                     <button id="btn-zio" class="cmd-btn" onclick="act('zio_skill')" style="display: none;">&gt; inject_electro_zio.sh</button>
                     <button id="btn-heal" class="cmd-btn" onclick="act('heal')">&gt; run_dia_repair.patch</button>
                     <button id="btn-guard" class="cmd-btn" onclick="act('guard')">&gt; deploy_firewall.sys</button>
+                    <button id="btn-buff-menu" class="cmd-btn" onclick="toggleBuffMenu()">&gt; buff_protocols.sys</button>
                     <button id="btn-hardware-menu" class="cmd-btn" onclick="toggleHardwareMenu()">&gt; shift_hardware.sys</button>
                     <button id="btn-undo" class="cmd-btn" onclick="undoLastAction()" style="color: #ff3333;">&gt; [ UNDO_LAST_TRANSACTION ]</button>
                 </div>
@@ -53,7 +61,17 @@
                 <div id="hardware-options" style="display: none;">
                     <button class="cmd-btn" onclick="selectHardware('thermal')">&gt; LOAD: THERMAL_RIG_v1 (FIRE)</button>
                     <button class="cmd-btn" onclick="selectHardware('tesla')">&gt; LOAD: TESLA_CORE_v2 (ELEC)</button>
+                    <button class="cmd-btn" onclick="selectHardware('patch')">&gt; LOAD: PATCH_MODULE_v3 (SUPPORT)</button>
+                    <button class="cmd-btn" onclick="selectHardware('nullcore')">&gt; LOAD: NULL_CORE_v0 (BALANCE)</button>
                     <button class="cmd-btn" onclick="cancelHardwareMenu()">&gt; [ CANCEL_SHIFT ]</button>
+                </div>
+
+                <div id="buff-options" style="display: none;">
+                    <button id="btn-tarukaja" class="cmd-btn" onclick="act('tarukaja')">&gt; overclock_protocol.exe</button>
+                    <button id="btn-rakukaja" class="cmd-btn" onclick="act('rakukaja')">&gt; firewall_protocol.sys</button>
+                    <button id="btn-sukukaja" class="cmd-btn" onclick="act('sukukaja')">&gt; low_latency_protocol.net</button>
+                    <button id="btn-dekaja" class="cmd-btn" onclick="act('dekaja')">&gt; purge_hostile_buffs.cmd</button>
+                    <button id="btn-buff-back" class="cmd-btn" onclick="cancelBuffMenu()">&gt; [ BACK_TO_COMMANDS ]</button>
                 </div>
             </div>
 
@@ -76,6 +94,7 @@
                 <div id="utility-actions">
                     <button id="btn-party-list" class="cmd-btn utility-btn" onclick="listParty()">&gt; list_party.exe</button>
                     <button id="btn-compendium-list" class="cmd-btn utility-btn" onclick="listCompendium()">&gt; list_compendium.exe</button>
+                    <button id="btn-help" class="cmd-btn utility-btn" onclick="toggleHelpOverlay()">&gt; help_controls.txt</button>
                 </div>
             </div>
         </div>
@@ -129,19 +148,19 @@
 
             <div class="shop-row">
                 <span>repair_patch_small</span>
-                <span>+20 HP / 10 CREDITS</span>
+                <span>+20 HP / 12 CREDITS</span>
                 <button class="cmd-btn" onclick="buyShopItem('hp')">&gt; buy</button>
             </div>
 
             <div class="shop-row">
                 <span>memory_pack_small</span>
-                <span>+10 SP / 12 CREDITS</span>
+                <span>+10 SP / 14 CREDITS</span>
                 <button class="cmd-btn" onclick="buyShopItem('sp')">&gt; buy</button>
             </div>
 
             <div class="shop-row">
                 <span>full_sync_patch</span>
-                <span>FULL HP/SP / 30 CREDITS</span>
+                <span>FULL HP/SP / 35 CREDITS</span>
                 <button class="cmd-btn" onclick="buyShopItem('full')">&gt; buy</button>
             </div>
 
@@ -176,6 +195,25 @@
             </div>
         </div>
     </div>
+
+    <div id="help-overlay" class="help-overlay">
+        <div id="help-window" class="terminal-box">
+            <div class="tag">[HELP_TERMINAL.EXE]</div>
+            <div id="help-title">&gt; CONTROL_REFERENCE</div>
+
+            <div id="help-list">
+                <div>WASD / ARROWS: MOVE</div>
+                <div>Q: SWITCH ALLY</div>
+                <div>F / E: INTERACT TERMINAL</div>
+                <div>BATTLE: ATTACK / SCAN / SKILL / HEAL / GUARD</div>
+                <div>GOLD F: FUSION TERMINAL</div>
+                <div>$: SHOP TERMINAL</div>
+                <div>S: SAVE TERMINAL</div>
+            </div>
+
+            <button id="btn-help-close" class="cmd-btn" onclick="toggleHelpOverlay()">&gt; exit_help.sys</button>
+        </div>
+    </div>
 </div>
 
 <script src="js/observers.js"></script>
@@ -186,6 +224,7 @@
 <script src="js/decorator.js"></script>
 <script src="js/template.js"></script>
 <script src="js/iterator.js"></script>
+<script src="js/drop_factory.js"></script>
 <script src="js/map.js"></script>
 <script src="js/command.js"></script>
 <script src="js/prototype.js"></script>

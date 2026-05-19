@@ -9,21 +9,33 @@ class HardwareState {
 
 class ThermalRig extends HardwareState {
     constructor() {
-        super('THERMAL_RIG_v1', 20, 'ICE', ['attack', 'skill', 'heal', 'guard']);
+        super('THERMAL_RIG_v1', 24, 'ICE', ['attack', 'skill', 'heal', 'guard']);
     }
 }
 
 class TeslaCore extends HardwareState {
     constructor() {
-        super('TESLA_CORE_v2', 30, 'FIRE', ['attack', 'zio_skill', 'heal', 'guard']);
+        super('TESLA_CORE_v2', 25, 'FIRE', ['attack', 'zio_skill', 'heal', 'guard']);
+    }
+}
+
+class PatchModule extends HardwareState {
+    constructor() {
+        super('PATCH_MODULE_v3', 24, 'SUPPORT', ['attack', 'skill', 'heal', 'guard']);
+    }
+}
+
+class NullModule extends HardwareState {
+    constructor() {
+        super('NULL_CORE_v0', 24, 'NULL', ['attack', 'skill', 'heal', 'guard']);
     }
 }
 
 class Player {
     constructor() {
-        this.hp = 90;
-        this.mhp = 90;
-        this.atk = 10;
+        this.hp = 60;
+        this.mhp = 60;
+        this.atk = 9;
         this.hardware = new ThermalRig();
         this.sp = this.hardware.msp;
     }
@@ -63,6 +75,16 @@ class GameState {
         this.allies = [];
         this.activeAllyIndex = 0;
         this.negotiationResolved = false;
+        this.playerBuffs = {
+            tarukaja: 0,
+            rakukaja: 0,
+            sukukaja: 0
+        };
+        this.enemyBuffs = {
+            tarukaja: 0,
+            rakukaja: 0,
+            sukukaja: 0
+        };
         this.compendium = new Map();
         this.alignment = {
             order: 0,

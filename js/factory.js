@@ -35,22 +35,196 @@ class Enemy {
     }
 }
 
+function normalizeEnemy(enemy) {
+    if (!enemy) return enemy;
+    enemy.weakness = enemy.weakness || enemy.weak || 'none';
+    enemy.weak = enemy.weak || enemy.weakness;
+    enemy.maxHp = enemy.maxHp || enemy.mhp || enemy.hp;
+    enemy.mhp = enemy.mhp || enemy.maxHp || enemy.hp;
+    enemy.scanned = false;
+    enemy.boss = false;
+    if (!enemy.personality) {
+        const personalityMap = {
+            'CACHE_IMP.BIN': 'GREEDY_PACKET',
+            'STATIC_GHOST.NET': 'CURIOUS_DAEMON',
+            'NULL_SLIME.tmp': 'LOGICAL_KERNEL',
+            'STACK_SERPENT.dll': 'AGGRESSIVE_PROCESS',
+            'BLUE_SCREEN_SHADE': 'AGGRESSIVE_PROCESS',
+            'REGISTRY_MIMIC': 'GREEDY_PACKET',
+            'PACKET_BAT': 'CURIOUS_DAEMON',
+            'HEAP_GOLEM': 'LOGICAL_KERNEL',
+            'CORRUPTED BYTE': 'AGGRESSIVE_PROCESS',
+            'KERNEL WARDEN': 'LOGICAL_KERNEL',
+            'DAEMON PRIME': 'CURIOUS_DAEMON',
+            'REPLICA CORE': 'AGGRESSIVE_PROCESS'
+        };
+        enemy.personality = personalityMap[enemy.name] || 'LOGICAL_KERNEL';
+    }
+    if (!enemy.statusDecorators) enemy.statusDecorators = [];
+    if (typeof enemy.canClone === 'undefined') enemy.canClone = false;
+    return enemy;
+}
+
+function normalizeAlly(ally, defaultSync = 50) {
+    if (!ally) return ally;
+    if (typeof ally.sync !== 'number') ally.sync = defaultSync;
+    ally.sync = Math.max(0, Math.min(100, ally.sync));
+    return ally;
+}
+
+class CacheImpBin extends Enemy {
+    constructor() {
+        super('CACHE_IMP.BIN', 'IMP', 'DATA_GREMLIN', 24, 5, 'fire', new BerserkerStrategy());
+        this.ascii =
+`  .----.
+ ( o  o )
+  | -- |
+ /|____|\\
+   /  \\`;
+        this.hp = 24;
+        this.maxHp = 24;
+        this.mhp = 24;
+        this.canClone = false;
+        normalizeEnemy(this);
+    }
+}
+
+class StaticGhostNet extends Enemy {
+    constructor() {
+        super('STATIC_GHOST.NET', 'GHO', 'SIGNAL_SPIRIT', 28, 6, 'electric', new SpellcasterStrategy());
+        this.ascii =
+`   .--.
+  ( .. )
+   \\__/
+  /|  |\\
+   /  \\`;
+        this.hp = 28;
+        this.maxHp = 28;
+        this.mhp = 28;
+        this.canClone = false;
+        normalizeEnemy(this);
+    }
+}
+
+class NullSlimeTmp extends Enemy {
+    constructor() {
+        super('NULL_SLIME.tmp', 'SLM', 'CORRUPTED_DATA', 34, 4, 'fire', new BerserkerStrategy());
+        this.ascii =
+`  .~~~~.
+ (  oo  )
+ (  __  )
+  '----'`;
+        this.hp = 34;
+        this.maxHp = 34;
+        this.mhp = 34;
+        this.canClone = false;
+        normalizeEnemy(this);
+    }
+}
+
+class StackSerpentDll extends Enemy {
+    constructor() {
+        super('STACK_SERPENT.dll', 'SER', 'MEMORY_BEAST', 38, 7, 'electric', new AggressiveStrategy());
+        this.ascii =
+`   __
+  /  \\__
+ /__/\\  \\
+ \\  \\/__/
+  \\____/`;
+        this.hp = 38;
+        this.maxHp = 38;
+        this.mhp = 38;
+        this.canClone = false;
+        normalizeEnemy(this);
+    }
+}
+
+class BlueScreenShade extends Enemy {
+    constructor() {
+        super('BLUE_SCREEN_SHADE', 'BSD', 'SYSTEM_ERROR', 42, 8, 'none', new SpellcasterStrategy());
+        this.ascii =
+` [ ERROR ]
+ | 0  0 |
+ |  !!  |
+ [______]`;
+        this.hp = 42;
+        this.maxHp = 42;
+        this.mhp = 42;
+        this.canClone = false;
+        normalizeEnemy(this);
+    }
+}
+
+class RegistryMimic extends Enemy {
+    constructor() {
+        super('REGISTRY_MIMIC', 'RGM', 'FAKE_PROCESS', 30, 7, 'fire', new BerserkerStrategy());
+        this.ascii =
+`  ______
+ | REG  |
+ | o  o |
+ |  <>  |
+ |______|`;
+        this.hp = 30;
+        this.maxHp = 30;
+        this.mhp = 30;
+        this.canClone = false;
+        normalizeEnemy(this);
+    }
+}
+
+class PacketBat extends Enemy {
+    constructor() {
+        super('PACKET_BAT', 'BAT', 'NETWORK_DEMON', 26, 6, 'electric', new BerserkerStrategy());
+        this.ascii =
+` \\  ^^  /
+  \\_oo_/
+   /__\\
+  /____\\`;
+        this.hp = 26;
+        this.maxHp = 26;
+        this.mhp = 26;
+        this.canClone = false;
+        normalizeEnemy(this);
+    }
+}
+
+class HeapGolem extends Enemy {
+    constructor() {
+        super('HEAP_GOLEM', 'HGM', 'MEMORY_GUARD', 50, 9, 'fire', new AggressiveStrategy());
+        this.ascii =
+`  [####]
+  |0  0|
+  | -- |
+ /|____|\\
+  _/  \\_`;
+        this.hp = 50;
+        this.maxHp = 50;
+        this.mhp = 50;
+        this.canClone = false;
+        normalizeEnemy(this);
+    }
+}
+
 class CorruptedByte extends Enemy {
     constructor() {
-        super('CORRUPTED BYTE', '⬡', 'byte', 15, 10, 'electric', new BerserkerStrategy());
+        super('CORRUPTED BYTE', '⬡', 'byte', 24, 6, 'electric', new BerserkerStrategy());
         this.ascii =
 ` [X]-[0]-[X]
   |  X  |
  [0]-[X]-[0]
   |  0  |
  [X]-[0]-[X]`;
+        this.hp = 24;
+        this.maxHp = 24;
+        this.mhp = 24;
         this.canClone = false;
+        normalizeEnemy(this);
     }
 }
 
 class KernelWarden extends Enemy {
     constructor() {
-       super('KERNEL WARDEN', '◈', 'warden', 15, 13, 'fire', new AggressiveStrategy());
+       super('KERNEL WARDEN', '◈', 'warden', 36, 8, 'fire', new AggressiveStrategy());
         this.ascii =
 `    .---.
    /     \\
@@ -58,13 +232,17 @@ class KernelWarden extends Enemy {
    \\  ^  /
     |||||
    |||||||`;
+       this.hp = 36;
+       this.maxHp = 36;
+       this.mhp = 36;
        this.canClone = false;
+       normalizeEnemy(this);
    }
 }
 
 class DaemonPrime extends Enemy {
     constructor() {
-       super('DAEMON PRIME', '✦', 'daemon', 15, 17, 'none', new SpellcasterStrategy());
+       super('DAEMON PRIME', '✦', 'daemon', 52, 10, 'none', new SpellcasterStrategy());
         this.ascii =
 `  _   _
  ( )_( )
@@ -72,16 +250,24 @@ class DaemonPrime extends Enemy {
    \\_ -_/_/ )
    (   _   /
     \\_/_\\_/`;
+       this.hp = 52;
+       this.maxHp = 52;
+       this.mhp = 52;
        this.canClone = false;
+       normalizeEnemy(this);
    }
 }
 
 // New replicating enemy type
 class ReplicatingGlitch extends Enemy {
     constructor() {
-        super('REPLICA CORE', '⎔', 'glitch', 15, 8, 'fire', new BerserkerStrategy());
+        super('REPLICA CORE', '⎔', 'glitch', 34, 7, 'fire', new BerserkerStrategy());
         this.ascii = `  ▲_▲  \n <[0.0]>\n  ▼_▼  `;
+        this.hp = 34;
+        this.maxHp = 34;
+        this.mhp = 34;
         this.canClone = true;
+        normalizeEnemy(this);
     }
 }
 
@@ -93,8 +279,8 @@ class EnemyFactory {
             return EnemyFactory.createBossEnemy({
                 name: 'FIREWALL_SENTINEL.EXE',
                 type: 'SECURITY_DAEMON',
-                hp: 55,
-                atk: 8,
+                hp: 70,
+                atk: 10,
                 weakness: 'electric',
                 ascii:
 `     .----------.
@@ -112,8 +298,8 @@ class EnemyFactory {
             return EnemyFactory.createBossEnemy({
                 name: 'KERNEL_WRAITH.SYS',
                 type: 'CORRUPTED_CORE',
-                hp: 80,
-                atk: 11,
+                hp: 105,
+                atk: 14,
                 weakness: 'fire',
                 ascii:
 `      .-======-.
@@ -131,8 +317,8 @@ class EnemyFactory {
             return EnemyFactory.createBossEnemy({
                 name: 'ROOT_DAEMON_666',
                 type: 'FINAL_PROCESS',
-                hp: 120,
-                atk: 14,
+                hp: 150,
+                atk: 18,
                 weakness: 'none',
                 ascii:
 `       /\\
@@ -160,31 +346,56 @@ class EnemyFactory {
         boss.weak = boss.weakness;
         boss.ascii = ascii || '';
         boss.scanned = false;
+        boss.personality = null;
         boss.boss = true;
         boss.canClone = false;
         return boss;
     }
 
     static make(type) {
-        const map = { byte: CorruptedByte, warden: KernelWarden, daemon: DaemonPrime, glitch: ReplicatingGlitch };
+        const map = {
+            byte: CorruptedByte,
+            warden: KernelWarden,
+            daemon: DaemonPrime,
+            glitch: ReplicatingGlitch,
+            cache_imp: CacheImpBin,
+            static_ghost: StaticGhostNet,
+            null_slime: NullSlimeTmp,
+            stack_serpent: StackSerpentDll,
+            blue_screen: BlueScreenShade,
+            registry_mimic: RegistryMimic,
+            packet_bat: PacketBat,
+            heap_golem: HeapGolem
+        };
         const enemy = new map[type]();
-        enemy.weakness = Enemy.normalizeWeakness(enemy.weakness || enemy.weak || 'none');
-        enemy.weak = enemy.weakness;
-        enemy.scanned = false;
-        return enemy;
+        return normalizeEnemy(enemy);
     }
 
     static rand() {
-        const types = ['byte', 'warden', 'daemon', 'glitch'];
+        const types = [
+            'byte',
+            'warden',
+            'daemon',
+            'glitch',
+            'cache_imp',
+            'static_ghost',
+            'null_slime',
+            'stack_serpent',
+            'blue_screen',
+            'registry_mimic',
+            'packet_bat',
+            'heap_golem'
+        ];
         return EnemyFactory.make(types[Math.floor(Math.random() * types.length)]);
     }
 }
 
 class Ally {
-    constructor(name, type, strategy) {
+    constructor(name, type, strategy, sync) {
         this.name = name;
         this.type = type;
         this.strategy = strategy;
+        this.sync = typeof sync === 'number' ? sync : 50;
     }
 
     act(gs) {
@@ -196,29 +407,34 @@ class Ally {
 
 class AllyFactory {
     static create(type) {
+        let ally;
         switch (type) {
             case 'heal':
-                return new Ally(
+                ally = new Ally(
                     'PATCH_SPRITE',
                     'SUPPORT',
                     new AllyHealStrategy()
                 );
+                break;
 
             case 'guard':
-                return new Ally(
+                ally = new Ally(
                     'FIREWALL_DAEMON',
                     'DEFENSE',
                     new AllyGuardStrategy()
                 );
+                break;
 
             case 'attack':
             default:
-                return new Ally(
+                ally = new Ally(
                     'PIXEL_DAEMON',
                     'ATTACK',
                     new AllyAttackStrategy()
                 );
+                break;
         }
+        return normalizeAlly(ally, 50);
     }
 
     static rand() {
@@ -233,16 +449,16 @@ class AllyFactory {
         const weak = Enemy.normalizeWeakness(enemy.weakness || enemy.weak || 'none');
         let ally;
         if (weak === 'fire') {
-            ally = new Ally('RECRUITED', 'SUPPORT', new AllyHealStrategy());
+            ally = new Ally('RECRUITED', 'SUPPORT', new AllyHealStrategy(), 35);
         } else if (weak === 'electric') {
-            ally = new Ally('RECRUITED', 'ATTACK', new AllyAttackStrategy());
+            ally = new Ally('RECRUITED', 'ATTACK', new AllyAttackStrategy(), 35);
         } else {
-            ally = new Ally('RECRUITED', 'DEFENSE', new AllyGuardStrategy());
+            ally = new Ally('RECRUITED', 'DEFENSE', new AllyGuardStrategy(), 35);
         }
 
         const base = String(enemy.name || 'PROCESS').replace(/[^A-Z0-9_]/gi, '_').toUpperCase();
         ally.name = `${base}_ALLY`;
-        return ally;
+        return normalizeAlly(ally, 35);
     }
 }
 
@@ -255,33 +471,35 @@ class FusionFactory {
         let fused;
         switch (key) {
             case 'ATTACK+SUPPORT':
-                fused = new Ally('OVERCLOCK_SPRITE', 'HYBRID', new AllyAttackStrategy());
+                fused = new Ally('OVERCLOCK_SPRITE', 'HYBRID', new AllyAttackStrategy(), 65);
                 fused.fusionBonus = 'balanced';
                 break;
             case 'ATTACK+DEFENSE':
-                fused = new Ally('STRIKE_FIREWALL', 'ASSAULT', new AllyAttackStrategy());
+                fused = new Ally('STRIKE_FIREWALL', 'ASSAULT', new AllyAttackStrategy(), 65);
                 break;
             case 'DEFENSE+SUPPORT':
-                fused = new Ally('AEGIS_PATCH', 'GUARDIAN', new AllyHealStrategy());
+                fused = new Ally('AEGIS_PATCH', 'GUARDIAN', new AllyHealStrategy(), 65);
                 break;
             case 'ATTACK+ATTACK':
-                fused = new Ally('DOUBLE_DAEMON', 'ATTACK', new AllyAttackStrategy());
+                fused = new Ally('DOUBLE_DAEMON', 'ATTACK', new AllyAttackStrategy(), 65);
                 break;
             case 'SUPPORT+SUPPORT':
-                fused = new Ally('MEDIC_KERNEL', 'SUPPORT', new AllyHealStrategy());
+                fused = new Ally('MEDIC_KERNEL', 'SUPPORT', new AllyHealStrategy(), 65);
                 break;
             case 'DEFENSE+DEFENSE':
-                fused = new Ally('IRON_FIREWALL', 'DEFENSE', new AllyGuardStrategy());
+                fused = new Ally('IRON_FIREWALL', 'DEFENSE', new AllyGuardStrategy(), 65);
                 break;
             default:
-                fused = new Ally('NULL_CHIMERA', 'HYBRID', new AllyAttackStrategy());
+                fused = new Ally('NULL_CHIMERA', 'HYBRID', new AllyAttackStrategy(), 65);
                 break;
         }
 
         fused.fused = true;
         fused.parents = [a?.name || 'UNKNOWN_A', b?.name || 'UNKNOWN_B'];
+        normalizeAlly(fused, 65);
         return fused;
     }
 }
 
 window.FusionFactory = FusionFactory;
+window.normalizeAlly = normalizeAlly;

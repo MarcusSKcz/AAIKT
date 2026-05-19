@@ -60,6 +60,10 @@ class GameMementoManager {
         const hwName = snapPlayer.hardware && snapPlayer.hardware.name;
         if (hwName === 'TESLA_CORE_v2') {
             restoredPlayer.hardware = new TeslaCore();
+        } else if (hwName === 'PATCH_MODULE_v3') {
+            restoredPlayer.hardware = new PatchModule();
+        } else if (hwName === 'NULL_CORE_v0') {
+            restoredPlayer.hardware = new NullModule();
         } else {
             restoredPlayer.hardware = new ThermalRig();
         }

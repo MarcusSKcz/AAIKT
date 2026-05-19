@@ -56,14 +56,15 @@ body {
 #turn-text {
     text-align: center;
     font-weight: bold;
-    font-size: 16px;
+    font-size: 18px;
     color: var(--theme-color, #33ff33);
-    margin-bottom: 15px;
+    margin: 4px 0 8px 0;
     text-shadow: 0 0 8px var(--theme-glow, #00ff00);
     animation: blink 1s infinite alternate;
     border: 0;
     background: transparent;
     padding: 0;
+    letter-spacing: 1px;
 }
 
 #battle-control-panel {
@@ -470,7 +471,8 @@ body::after {
 }
 
 #ally-status {
-    margin-top: 12px;
+    margin-top: 4px;
+    line-height: 1.2;
     color: #cc88ff;
     text-shadow: 0 0 8px rgba(204, 136, 255, 0.75);
     font-size: 12px;
@@ -545,6 +547,14 @@ body::after {
     font-size: 12px;
     color: #00ffff;
     text-shadow: 0 0 8px rgba(0, 255, 255, 0.75);
+    margin-bottom: 6px;
+}
+
+#objective-status {
+    font-family: monospace;
+    font-size: 12px;
+    color: #ffcc33;
+    text-shadow: 0 0 8px rgba(255, 204, 51, 0.75);
     margin-bottom: 6px;
 }
 
@@ -865,12 +875,586 @@ body[data-theme="white"] #system-phase-status {
     color: #000000 !important;
 }
 
+/* === FINAL VISUAL POLISH (EOF OVERRIDE) === */
+#turn-text {
+    letter-spacing: 2px !important;
+    text-shadow: 0 0 6px var(--theme-color, #00ff00), 0 0 14px var(--theme-glow, rgba(0, 255, 0, 0.7)) !important;
+}
+
+#e-name-txt {
+    letter-spacing: 3px !important;
+    text-shadow: 0 0 8px var(--theme-color, #00ff00), 0 0 16px var(--theme-glow, rgba(0, 255, 0, 0.7)) !important;
+}
+
+#e-hp-bar {
+    box-shadow: 0 0 8px rgba(255, 40, 40, 0.8), inset 0 0 6px rgba(255, 255, 255, 0.15) !important;
+}
+
+#p-hp-bar { box-shadow: 0 0 8px rgba(0, 255, 0, 0.75) !important; }
+#p-sp-bar { box-shadow: 0 0 8px rgba(0, 255, 255, 0.75) !important; }
+
+.cmd-btn {
+    transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease, transform 0.08s ease !important;
+}
+
+.cmd-btn:hover:not(:disabled) {
+    transform: translateX(2px) !important;
+    box-shadow: 0 0 10px currentColor, inset 0 0 10px rgba(255, 255, 255, 0.08) !important;
+}
+
+.cmd-btn:active:not(:disabled) { transform: translateX(1px) scale(0.99) !important; }
+
+.hud-item {
+    background: rgba(0, 20, 0, 0.18) !important;
+    border-color: rgba(0, 255, 0, 0.22) !important;
+    box-shadow: inset 0 0 10px rgba(0, 255, 0, 0.04), 0 0 4px rgba(0, 255, 0, 0.08) !important;
+}
+
+#log-panel {
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+    box-shadow: inset 0 0 18px rgba(0, 255, 0, 0.06), 0 0 8px rgba(0, 255, 0, 0.18) !important;
+}
+
+body::after { opacity: 0.28 !important; }
+
+/* === COMPACT BATTLE UI PASS === */
+#enemy-view-window {
+    min-height: 260px !important;
+    padding: 12px 16px !important;
+}
+
+#enemy-ascii-art {
+    margin: 2px auto !important;
+    line-height: 1.05 !important;
+}
+
+#enemy-display-core {
+    padding-bottom: 4px !important;
+}
+
+#e-weakness-txt,
+#e-status-txt,
+#e-personality-txt {
+    margin-top: 2px !important;
+    line-height: 1.15 !important;
+    font-size: 11px !important;
+}
+
+#e-name-txt,
+#enemy-name,
+#e-name,
+.enemy-name {
+    margin-bottom: 6px !important;
+}
+
+.enemy-hp-container,
+#enemy-hp-container {
+    margin: 4px auto !important;
+}
+
+#actions,
+#player-side {
+    min-height: 220px !important;
+    padding: 14px 16px !important;
+}
+
+#battle-control-panel {
+    gap: 12px !important;
+    margin-top: 6px !important;
+}
+
+.cmd-btn {
+    padding: 5px 10px !important;
+    font-size: 13px !important;
+    line-height: 1.15 !important;
+}
+
+#player-side {
+    gap: 7px !important;
+}
+
+#ally-status {
+    margin-top: 2px !important;
+    font-size: 12px !important;
+    line-height: 1.15 !important;
+}
+
+#player-buffs-txt {
+    margin-top: 2px !important;
+    font-size: 11px !important;
+}
+
+#utility-actions {
+    margin-top: 6px !important;
+    gap: 5px !important;
+}
+
+.utility-btn {
+    padding: 5px 9px !important;
+    font-size: 12px !important;
+}
+
+#log-panel {
+    height: 90px !important;
+    margin-top: 10px !important;
+    padding: 7px 10px !important;
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+}
+
+#turn-text,
+#turn-indicator,
+#battle-turn-indicator,
+#turn-label {
+    margin: 2px 0 6px 0 !important;
+    font-size: 17px !important;
+}
+
+/* === FINAL VISUAL POLISH PASS === */
+
+#turn-text {
+    text-align: center;
+    font-size: 18px !important;
+    letter-spacing: 2px !important;
+    font-weight: bold;
+    margin: 4px 0 8px 0 !important;
+    color: var(--theme-color, #00ff00);
+    text-shadow:
+        0 0 6px var(--theme-color, #00ff00),
+        0 0 14px var(--theme-glow, rgba(0, 255, 0, 0.7));
+}
+
+#e-name-txt {
+    letter-spacing: 3px !important;
+    text-shadow:
+        0 0 8px var(--theme-color, #00ff00),
+        0 0 16px var(--theme-glow, rgba(0, 255, 0, 0.7));
+}
+
+#e-hp-bar {
+    box-shadow:
+        0 0 8px rgba(255, 40, 40, 0.8),
+        inset 0 0 6px rgba(255, 255, 255, 0.15);
+}
+
+#p-hp-bar {
+    box-shadow: 0 0 8px rgba(0, 255, 0, 0.75);
+}
+
+#p-sp-bar {
+    box-shadow: 0 0 8px rgba(0, 255, 255, 0.75);
+}
+
+.cmd-btn {
+    transition:
+        background-color 0.12s ease,
+        color 0.12s ease,
+        box-shadow 0.12s ease,
+        transform 0.08s ease;
+}
+
+.cmd-btn:hover:not(:disabled) {
+    transform: translateX(2px);
+    box-shadow:
+        0 0 10px currentColor,
+        inset 0 0 10px rgba(255, 255, 255, 0.08);
+}
+
+.cmd-btn:active:not(:disabled) {
+    transform: translateX(1px) scale(0.99);
+}
+
+.hud-item {
+    background: rgba(0, 20, 0, 0.18) !important;
+    border-color: rgba(0, 255, 0, 0.22) !important;
+    box-shadow:
+        inset 0 0 10px rgba(0, 255, 0, 0.04),
+        0 0 4px rgba(0, 255, 0, 0.08) !important;
+}
+
+#log-panel {
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+    box-shadow:
+        inset 0 0 18px rgba(0, 255, 0, 0.06),
+        0 0 8px rgba(0, 255, 0, 0.18) !important;
+}
+
+body::after {
+    opacity: 0.28;
+}
+
+/* === FINAL HUD/BATTLE SPACING OVERRIDES === */
+
+#top-hud { margin-bottom: 8px !important; }
+#floor-indicator { margin-bottom: 8px !important; }
+#hud-grid { gap: 6px 12px !important; }
+.hud-item { padding: 3px 8px !important; min-height: 22px !important; line-height: 1.25 !important; }
+
+#turn-text { margin: 4px 0 8px 0 !important; font-size: 18px !important; letter-spacing: 1px !important; }
+
+#enemy-view-window { min-height: 300px !important; padding: 14px 18px !important; margin-bottom: 10px !important; }
+#enemy-display-core { padding-bottom: 6px !important; }
+#e-weakness-txt, #e-status-txt, #e-personality-txt { margin-top: 3px !important; line-height: 1.2 !important; }
+
+#battle-control-panel { gap: 14px !important; margin-top: 4px !important; }
+#actions, #player-side { min-height: 250px !important; padding: 16px 18px !important; }
+#player-side { gap: 10px !important; }
+#ally-status { margin-top: 4px !important; line-height: 1.2 !important; }
+#utility-actions { margin-top: 8px !important; gap: 6px !important; }
+#player-buffs-txt { margin-top: 4px !important; font-size: 11px !important; }
+
+.cmd-btn { padding: 6px 12px !important; font-size: 13px !important; line-height: 1.2 !important; }
+
+#log-panel { height: 100px !important; margin-top: 12px !important; padding: 8px 10px !important; }
+
+#btn-escape {
+    color: #ffffff !important;
+    border-color: #9aa0a6 !important;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.6) !important;
+}
+
+#btn-escape:hover:not(:disabled) {
+    background-color: #9aa0a6 !important;
+    color: #000000 !important;
+}
+
+#e-personality-txt {
+    margin-top: 3px !important;
+    line-height: 1.2 !important;
+    font-size: 11px;
+    color: #ffcc33;
+    text-shadow: 0 0 8px rgba(255, 204, 51, 0.75);
+}
+
+#ally-status.ally-sync-high {
+    color: #ffcc33 !important;
+    text-shadow: 0 0 8px rgba(255, 204, 51, 0.85) !important;
+}
+
+#ally-status.ally-sync-low {
+    color: #ff3333 !important;
+    text-shadow: 0 0 8px rgba(255, 51, 51, 0.85) !important;
+}
+
+#buff-options {
+    display: none;
+}
+
+#player-buffs-txt {
+    margin-top: 4px;
+    font-size: 11px;
+    color: #ffcc33;
+    text-shadow: 0 0 8px rgba(255, 204, 51, 0.75);
+}
+
+#btn-buff-menu {
+    color: #ffcc33 !important;
+    border-color: #ffcc33 !important;
+    text-shadow: 0 0 8px rgba(255, 204, 51, 0.75) !important;
+}
+
+#btn-buff-menu:hover:not(:disabled) {
+    background-color: #ffcc33 !important;
+    color: #000000 !important;
+}
+
+#btn-tarukaja {
+    color: #ff6633 !important;
+    border-color: #ff6633 !important;
+    text-shadow: 0 0 8px rgba(255, 102, 51, 0.75) !important;
+}
+
+#btn-rakukaja {
+    color: #66aaff !important;
+    border-color: #66aaff !important;
+    text-shadow: 0 0 8px rgba(102, 170, 255, 0.75) !important;
+}
+
+#btn-sukukaja {
+    color: #ffff33 !important;
+    border-color: #ffff33 !important;
+    text-shadow: 0 0 8px rgba(255, 255, 51, 0.75) !important;
+}
+
+#btn-dekaja {
+    color: #ffffff !important;
+    border-color: #ffffff !important;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.75) !important;
+}
+
+#btn-buff-back {
+    color: #ff3333 !important;
+    border-color: #ff3333 !important;
+}
+
+#btn-tarukaja:hover:not(:disabled),
+#btn-rakukaja:hover:not(:disabled),
+#btn-sukukaja:hover:not(:disabled),
+#btn-dekaja:hover:not(:disabled),
+#btn-buff-back:hover:not(:disabled) {
+    color: #000000 !important;
+}
+
+#btn-tarukaja:hover:not(:disabled) {
+    background-color: #ff6633 !important;
+}
+
+#btn-rakukaja:hover:not(:disabled) {
+    background-color: #66aaff !important;
+}
+
+#btn-sukukaja:hover:not(:disabled) {
+    background-color: #ffff33 !important;
+}
+
+#btn-dekaja:hover:not(:disabled) {
+    background-color: #ffffff !important;
+}
+
+#btn-buff-back:hover:not(:disabled) {
+    background-color: #ff3333 !important;
+}
+
+/* === TOP HUD COMPACT LAYOUT === */
+
+#top-hud {
+    width: 100%;
+    margin-bottom: 8px;
+}
+
+#floor-indicator {
+    margin-bottom: 8px;
+}
+
+#hud-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+    align-items: stretch;
+    width: 100%;
+}
+
+.hud-item {
+    font-family: monospace;
+    font-size: 13px;
+    line-height: 1.25;
+    padding: 3px 8px;
+    border: 1px solid rgba(0, 255, 0, 0.25);
+    background: rgba(0, 20, 0, 0.22);
+    box-shadow: inset 0 0 10px rgba(0, 255, 0, 0.05);
+    min-height: 22px;
+    box-sizing: border-box;
+}
+
+.hud-full {
+    grid-column: 1 / -1;
+}
+
+#system-phase-status {
+    color: #00ffff;
+    text-shadow: 0 0 8px rgba(0, 255, 255, 0.75);
+}
+
+#alignment-status {
+    color: #dddddd;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.35);
+}
+
+#compendium-status {
+    color: #ffcc33;
+    text-shadow: 0 0 8px rgba(255, 204, 51, 0.75);
+}
+
+#credits-status {
+    color: #44ff88;
+    text-shadow: 0 0 8px rgba(68, 255, 136, 0.75);
+}
+
+#save-status {
+    color: #00ffff;
+    text-shadow: 0 0 8px rgba(0, 255, 255, 0.75);
+}
+
+#boss-progress-status {
+    color: #ffcc33;
+    text-shadow: 0 0 8px rgba(255, 204, 51, 0.75);
+}
+
+#objective-status {
+    color: #ffcc33;
+    text-shadow: 0 0 8px rgba(255, 204, 51, 0.75);
+}
+
+@media (max-width: 760px) {
+    #hud-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .hud-full {
+        grid-column: auto;
+    }
+}
+
+/* === BATTLE / HUD POLISH PASS === */
+
+#top-hud {
+    width: 100%;
+    margin-bottom: 8px;
+}
+
+#floor-indicator {
+    margin-bottom: 8px;
+}
+
+#hud-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+    width: 100%;
+}
+
+.hud-item {
+    font-size: 13px;
+    line-height: 1.25;
+    padding: 3px 8px;
+    min-height: 22px;
+}
+
+#turn-text {
+    margin: 4px 0 8px 0 !important;
+    text-align: center;
+    font-size: 18px;
+    letter-spacing: 1px;
+}
+
+#enemy-view-window {
+    min-height: 300px !important;
+    height: auto !important;
+    padding: 14px 18px !important;
+    box-sizing: border-box;
+    margin-bottom: 10px !important;
+}
+
+#enemy-display-core {
+    padding-bottom: 6px !important;
+}
+
+#e-weakness-txt,
+#e-status-txt,
+#e-personality-txt {
+    margin-top: 3px !important;
+    line-height: 1.2 !important;
+}
+
+#battle-control-panel {
+    gap: 14px !important;
+    margin-top: 4px !important;
+}
+
+#actions,
+#player-side {
+    min-height: 250px !important;
+    padding: 16px 18px !important;
+}
+
+#player-side {
+    gap: 10px !important;
+}
+
+#ally-status {
+    margin-top: 4px !important;
+    line-height: 1.2 !important;
+}
+
+#utility-actions {
+    margin-top: 8px !important;
+    gap: 6px !important;
+}
+
+#player-buffs-txt {
+    margin-top: 4px !important;
+    font-size: 11px !important;
+}
+
+.cmd-btn {
+    padding: 6px 12px !important;
+    font-size: 13px !important;
+    line-height: 1.2 !important;
+}
+
+#log-panel {
+    height: 100px !important;
+    margin-top: 12px !important;
+    padding: 8px 10px !important;
+}
+
+/* === HELP OVERLAY === */
+
+.help-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.86);
+    align-items: center;
+    justify-content: center;
+    z-index: 120000;
+}
+
+.help-overlay.show {
+    display: flex;
+}
+
+#help-window {
+    width: 460px;
+    max-width: 90vw;
+    padding: 24px;
+    border-color: #00ffff !important;
+    box-shadow:
+        0 0 24px rgba(0, 255, 255, 0.75),
+        inset 0 0 35px rgba(0, 255, 255, 0.1) !important;
+}
+
+#help-title {
+    color: #00ffff;
+    text-shadow: 0 0 10px rgba(0, 255, 255, 0.85);
+    font-weight: bold;
+    margin-bottom: 16px;
+    text-align: center;
+}
+
+#help-list {
+    border: 1px dashed rgba(0, 255, 255, 0.55);
+    padding: 12px;
+    margin-bottom: 16px;
+    font-family: monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #ffffff;
+}
+
+#help-list div {
+    margin: 2px 0;
+}
+
+#btn-help {
+    color: #00ffff !important;
+    border-color: #00ffff !important;
+    text-shadow: 0 0 8px rgba(0, 255, 255, 0.75) !important;
+}
+
+#btn-help:hover:not(:disabled) {
+    background-color: #00ffff !important;
+    color: #000000 !important;
+}
+
 /* === BATTLE UI LAYOUT FIX === */
 
 #battle-control-panel {
     display: grid !important;
     grid-template-columns: 1fr 1fr !important;
-    gap: 15px !important;
+    gap: 14px !important;
     align-items: stretch !important;
     width: 100% !important;
     box-sizing: border-box !important;
@@ -879,9 +1463,9 @@ body[data-theme="white"] #system-phase-status {
 #actions,
 #player-side {
     height: auto !important;
-    min-height: 260px !important;
+    min-height: 250px !important;
     box-sizing: border-box !important;
-    padding: 20px !important;
+    padding: 16px 18px !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: flex-start !important;
@@ -889,28 +1473,30 @@ body[data-theme="white"] #system-phase-status {
 }
 
 #player-side {
-    gap: 8px !important;
+    gap: 10px !important;
 }
 
 #enemy-view-window {
     height: auto !important;
-    min-height: 340px !important;
+    min-height: 300px !important;
+    padding: 14px 18px !important;
     overflow: hidden !important;
+    margin-bottom: 10px !important;
 }
 
 #enemy-display-core {
-    padding-bottom: 8px !important;
+    padding-bottom: 6px !important;
 }
 
 #e-weakness-txt,
 #e-status-txt {
     display: block !important;
-    margin-top: 4px !important;
-    line-height: 1.3 !important;
+    margin-top: 3px !important;
+    line-height: 1.2 !important;
 }
 
 #utility-actions {
-    margin-top: 10px !important;
+    margin-top: 8px !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 6px !important;
@@ -923,12 +1509,12 @@ body[data-theme="white"] #system-phase-status {
 }
 
 #log-panel {
-    height: 110px !important;
+    height: 100px !important;
     overflow-y: auto !important;
-    padding: 8px 12px !important;
+    padding: 8px 10px !important;
     background: #050a05 !important;
     border: 1px solid var(--theme-color, #005500) !important;
-    margin-top: 14px !important;
+    margin-top: 12px !important;
     margin-bottom: 10px !important;
     box-sizing: border-box !important;
     width: 100% !important;

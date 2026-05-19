@@ -32,7 +32,7 @@ class BattleCommand {
 
 class BuyHpCommand {
     execute(gs) {
-        const cost = 10;
+        const cost = 12;
         if (!gs || gs.credits < cost) return false;
         gs.credits -= cost;
         gs.player.hp = Math.min(gs.player.mhp, gs.player.hp + 20);
@@ -42,7 +42,7 @@ class BuyHpCommand {
 
 class BuySpCommand {
     execute(gs) {
-        const cost = 12;
+        const cost = 14;
         if (!gs || gs.credits < cost) return false;
         gs.credits -= cost;
         gs.player.sp = Math.min(gs.player.msp, gs.player.sp + 10);
@@ -52,7 +52,7 @@ class BuySpCommand {
 
 class BuyFullRestoreCommand {
     execute(gs) {
-        const cost = 30;
+        const cost = 35;
         if (!gs || gs.credits < cost) return false;
         gs.credits -= cost;
         gs.player.hp = gs.player.mhp;
