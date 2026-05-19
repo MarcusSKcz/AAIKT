@@ -677,12 +677,12 @@ const MAP = {
             }
 
             if (tile === 4) {
-                console.log('Stepped on fusion terminal');
                 if (typeof openFusionTerminal === 'function') {
                     openFusionTerminal();
                 } else {
                     console.error('openFusionTerminal is not defined');
                 }
+                return;
             }
 
             if (tile === 5) {
@@ -691,10 +691,10 @@ const MAP = {
                 } else {
                     console.error('openShopTerminal is not defined');
                 }
+                return;
             }
 
             if (tile === 9) {
-                console.log('Stepped on save terminal');
                 if (typeof openSaveTerminal === 'function') {
                     openSaveTerminal();
                 } else {
@@ -727,10 +727,16 @@ const MAP = {
     },
 
     checkEncounter() {
+        const blockingOverlayOpen = ['fusion-overlay', 'shop-overlay', 'save-overlay', 'help-overlay']
+            .some(id => {
+                const el = document.getElementById(id);
+                return el && el.classList.contains('show');
+            });
+        if (blockingOverlayOpen) return;
+
         if (this.steps >= this.nextEncounter) {
             this.steps = 0;
             this.nextEncounter = 8 + Math.floor(Math.random() * 7);
-            console.log('GLITCH DETECTED! Spustam boj...');
             startBattle();
         }
     }

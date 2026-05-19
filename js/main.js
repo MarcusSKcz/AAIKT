@@ -257,8 +257,6 @@ function listCompendium() {
 }
 
 function openSaveTerminal() {
-    console.log('openSaveTerminal called');
-
     if (typeof gs === 'undefined') return;
 
     if (gs.phase !== 'map') {
@@ -519,9 +517,6 @@ function buyShopItem(type) {
 }
 
 function openFusionTerminal() {
-    console.log('openFusionTerminal called');
-    console.log('Fusion terminal activated');
-
     if (typeof gs === 'undefined') return;
     if (gs.phase !== 'map') {
         if (typeof log === 'function') {
@@ -790,6 +785,10 @@ function startBattle(bossFloor = null) {
 
     const overlay = document.getElementById('overlay');
     if (overlay) overlay.classList.remove('show');
+    if (typeof closeFusionTerminal === 'function') closeFusionTerminal();
+    if (typeof closeShopTerminal === 'function') closeShopTerminal();
+    if (typeof closeSaveTerminal === 'function') closeSaveTerminal();
+    if (typeof closeHelpOverlay === 'function') closeHelpOverlay();
 
     drawPlayer();
     gs.guardActive = false;
@@ -894,7 +893,6 @@ function maybePrepareEnemyClone() {
             const clone = (typeof gs.enemy.clone === 'function') ? gs.enemy.clone() : null;
             if (clone) {
                 gs.spawnedClone = clone;
-                console.log(`⚠️ SMT REPLICATION: ${gs.enemy.name} spawned backup ${clone.name}`);
                 if (typeof window.mediator !== 'undefined') {
                     window.mediator.broadcast('SYSTEM_LOG', { msg: `> WARNING: REPLICATION CELL GENERATED` });
                 }
@@ -1589,6 +1587,21 @@ var TartarusThemeContext = {
 
 window.updateTartarusTheme = updateTartarusTheme;
 window.TartarusThemeContext = TartarusThemeContext;
+window.log = log;
+window.registerCompendiumEnemy = registerCompendiumEnemy;
+window.addAlignment = addAlignment;
+window.getAlignmentRoute = getAlignmentRoute;
+window.showOverlay = showOverlay;
+window.flashBattlePanel = flashBattlePanel;
+window.switchAlly = switchAlly;
+window.newBattle = newBattle;
+window.startBattle = startBattle;
+window.act = act;
+window.doEnemy = doEnemy;
+window.toggleHardwareMenu = toggleHardwareMenu;
+window.cancelHardwareMenu = cancelHardwareMenu;
+window.selectHardware = selectHardware;
+window.undoLastAction = undoLastAction;
 window.toggleBuffMenu = toggleBuffMenu;
 window.cancelBuffMenu = cancelBuffMenu;
 

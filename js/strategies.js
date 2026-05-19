@@ -425,7 +425,14 @@ class BattleContext {
                 heal: new HealAction(),
                 guard: new GuardAction(),
             };
-            return map[strategyOrType].execute(user, target, gs);
+            const strategy = map[strategyOrType];
+            if (!strategy) {
+                if (typeof log === 'function') {
+                    log('system', `UNKNOWN_ACTION: ${strategyOrType}`);
+                }
+                return { dmg: 0, isWeak: false };
+            }
+            return strategy.execute(user, target, gs);
         }
         return strategyOrType.execute(user, target, gs);
     }

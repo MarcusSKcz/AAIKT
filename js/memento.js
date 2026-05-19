@@ -42,7 +42,9 @@ class GameMementoManager {
             map: map ? {
                 currentFloor: map.currentFloor || 1,
                 player: JSON.parse(JSON.stringify(map.player)),
-                grid: JSON.parse(JSON.stringify(map.grid))
+                grid: JSON.parse(JSON.stringify(map.grid)),
+                defeatedBossFloors: Array.from(map.defeatedBossFloors || []),
+                allyPickups: Array.from(map.allyPickups || [])
             } : null
         });
     }
@@ -93,6 +95,12 @@ class GameMementoManager {
             map.currentFloor = snapshot.map.currentFloor || 1;
             map.player = JSON.parse(JSON.stringify(snapshot.map.player));
             map.grid = JSON.parse(JSON.stringify(snapshot.map.grid));
+            map.defeatedBossFloors = new Set(snapshot.map.defeatedBossFloors || []);
+            map.allyPickups = new Map(snapshot.map.allyPickups || []);
+            if (map.canvas && map.grid && map.grid.length > 0) {
+                map.canvas.width = map.grid[0].length * map.tileSize;
+                map.canvas.height = map.grid.length * map.tileSize;
+            }
             gs.floor = map.currentFloor;
             if (typeof map.updateFloorUI === 'function') map.updateFloorUI();
             if (typeof map.draw === 'function') map.draw();

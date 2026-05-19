@@ -367,7 +367,8 @@ class EnemyFactory {
             packet_bat: PacketBat,
             heap_golem: HeapGolem
         };
-        const enemy = new map[type]();
+        const EnemyClass = map[type] || CorruptedByte;
+        const enemy = new EnemyClass();
         return normalizeEnemy(enemy);
     }
 
