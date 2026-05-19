@@ -113,3 +113,80 @@
 
 /* Fallback subtle class to avoid overwhelming UX in mobile */
 .flash-effect.soft { animation-duration: 0.18s; }
+
+/* === BATTLE PANEL HIT FX: only upper enemy screen === */
+
+@keyframes battle-cyan-hit {
+    0% {
+        background-color: rgba(0, 255, 255, 0.42);
+        border-color: #00ffff;
+        box-shadow:
+            inset 0 0 70px rgba(0, 255, 255, 0.85),
+            0 0 35px rgba(0, 255, 255, 0.95);
+        filter: brightness(1.8) contrast(1.45) saturate(1.8);
+        transform: skewX(-2deg) scale(1.01);
+    }
+
+    35% {
+        background-color: rgba(255, 255, 255, 0.65);
+        border-color: #ffffff;
+        box-shadow:
+            inset 0 0 95px rgba(255, 255, 255, 0.95),
+            0 0 55px rgba(0, 255, 255, 1);
+        filter: brightness(2.2) contrast(1.7) saturate(2.2);
+        transform: skewX(2deg) translateX(-4px);
+    }
+
+    100% {
+        background-color: #000000;
+        border-color: var(--theme-color, #00ff00);
+        box-shadow:
+            0 0 10px var(--theme-glow, rgba(0, 255, 0, 0.4)),
+            inset 0 0 22px rgba(0, 255, 0, 0.08);
+        filter: none;
+        transform: none;
+    }
+}
+
+@keyframes battle-red-hit {
+    0% {
+        background-color: rgba(255, 0, 0, 0.40);
+        border-color: #ff2222;
+        box-shadow:
+            inset 0 0 80px rgba(255, 0, 0, 0.9),
+            0 0 45px rgba(255, 0, 0, 1);
+        filter: brightness(1.8) contrast(1.5) saturate(2);
+        transform: translate(-4px, 2px) skewX(2deg);
+    }
+
+    30% {
+        background-color: rgba(255, 80, 80, 0.65);
+        border-color: #ff7777;
+        box-shadow:
+            inset 0 0 100px rgba(255, 40, 40, 1),
+            0 0 65px rgba(255, 0, 0, 1);
+        transform: translate(5px, -2px) skewX(-2deg);
+    }
+
+    65% {
+        transform: translate(-3px, 1px);
+    }
+
+    100% {
+        background-color: #000000;
+        border-color: var(--theme-color, #00ff00);
+        box-shadow:
+            0 0 10px var(--theme-glow, rgba(0, 255, 0, 0.4)),
+            inset 0 0 22px rgba(0, 255, 0, 0.08);
+        filter: none;
+        transform: none;
+    }
+}
+
+#enemy-view-window.battle-hit-cyan {
+    animation: battle-cyan-hit 0.34s ease-out both !important;
+}
+
+#enemy-view-window.battle-hit-red {
+    animation: battle-red-hit 0.42s cubic-bezier(.36,.07,.19,.97) both !important;
+}

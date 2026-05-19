@@ -8,6 +8,38 @@ class AttackStrategy {
     }
 }
 
+function normalizeWeaknessValue(value) {
+    const normalized = String(value || '').trim().toLowerCase();
+    if (normalized === 'elec' || normalized === 'electric' || normalized === 'zio') return 'electric';
+    if (normalized === 'fire' || normalized === 'agi') return 'fire';
+    return normalized || 'none';
+}
+
+function applyWeaknessExploit(user, target, gs, dmg, elementName) {
+    const enemyWeakness = normalizeWeaknessValue(target?.weakness || target?.weak || 'none');
+    if (enemyWeakness !== elementName) {
+        return { dmg, exploited: false };
+    }
+
+    const bonusDmg = 5;
+    const spRecover = 3;
+    const boostedDmg = dmg + bonusDmg;
+    const nextSp = Math.min(user.msp, user.sp + spRecover);
+    user.sp = nextSp;
+
+    if (typeof log === 'function') {
+        log('player', `WEAKNESS_EXPLOITED: ${elementName.toUpperCase()}`);
+    }
+    if (typeof flashBattlePanel === 'function') {
+        flashBattlePanel('player-hit');
+    }
+    if (typeof gs?.notify === 'function') {
+        gs.notify();
+    }
+
+    return { dmg: boostedDmg, exploited: true };
+}
+
 class AttackAction extends AttackStrategy {
     execute(user, target, gs) {
         let dmg = Number.isFinite(user.atk) ? user.atk : 0;
@@ -41,12 +73,20 @@ class CSkillAction extends AttackStrategy {
         let dmg = Math.floor(atk * 1.6);
         let isWeak = false;
 
-        if (target.weakness === this.element || target.weak === this.element) {
+        const enemyWeakness = normalizeWeaknessValue(target?.weakness || target?.weak || 'none');
+        if (enemyWeakness === 'fire') {
             dmg = Math.floor(dmg * 1.5);
             isWeak = true;
         }
 
+        const exploit = applyWeaknessExploit(user, target, gs, dmg, 'fire');
+        dmg = exploit.dmg;
+        if (exploit.exploited) isWeak = true;
+
         target.hp = Math.max(0, target.hp - dmg);
+        if (Math.random() < 0.25 && typeof StatusDecoratorManager !== 'undefined') {
+            StatusDecoratorManager.add(target, new CorruptedDecorator(3));
+        }
         if (gs) {
             gs.notifyMessage = isWeak
                 ? `> INJECT_AGI.SH -> ${dmg} DMG! [WEAKNESS DETECTED]`
@@ -72,11 +112,19 @@ class ZioSkillAction extends AttackStrategy {
         const atk = Number.isFinite(user.atk) ? user.atk : 0;
         let dmg = Math.floor(atk * 1.55);
         let isWeak = false;
-        if (target.weakness === this.element || target.weak === this.element) {
+        const enemyWeakness = normalizeWeaknessValue(target?.weakness || target?.weak || 'none');
+        if (enemyWeakness === 'electric') {
             dmg = Math.floor(dmg * 1.5);
             isWeak = true;
         }
+
+        const exploit = applyWeaknessExploit(user, target, gs, dmg, 'electric');
+        dmg = exploit.dmg;
+        if (exploit.exploited) isWeak = true;
         target.hp = Math.max(0, target.hp - dmg);
+        if (Math.random() < 0.25 && typeof StatusDecoratorManager !== 'undefined') {
+            StatusDecoratorManager.add(target, new LaggedDecorator(2));
+        }
         if (gs) {
             gs.notifyMessage = isWeak
                 ? `> INJECT_ELECTRO_ZIO.SH -> ${dmg} DMG! [WEAKNESS DETECTED]`
@@ -109,6 +157,33 @@ class GuardAction extends AttackStrategy {
     execute(user, target, gs) {
         gs.guardActive = true;
         gs.notifyMessage = '> DEPLOY_FIREWALL.SYS -> DEFENSE MAXIMUM.';
+        return { dmg: 0, isWeak: false };
+    }
+}
+
+class ScanAction extends AttackStrategy {
+    execute(user, target, gs) {
+        if (!gs || !gs.enemy) {
+            return { dmg: 0, isWeak: false };
+        }
+
+        gs.enemy.scanned = true;
+        const weakness = normalizeWeaknessValue(gs.enemy.weakness || gs.enemy.weak || 'none').toUpperCase();
+        const enemyType = String(gs.enemy.type || 'UNKNOWN').toUpperCase();
+        if (typeof log === 'function') {
+            log('system', `SCAN_COMPLETE: ${gs.enemy.name} [${enemyType}] WEAKNESS: ${weakness}`);
+        }
+        if (typeof registerCompendiumEnemy === 'function') {
+            registerCompendiumEnemy(gs.enemy, 'SCAN');
+        }
+        if (!gs.enemy.alignmentScanCounted && typeof addAlignment === 'function') {
+            addAlignment('null', 1);
+            gs.enemy.alignmentScanCounted = true;
+        }
+        if (typeof gs.notify === 'function') {
+            gs.notify();
+        }
+        gs.notifyMessage = `> SCAN_COMPLETE: TARGET ${gs.enemy.name} // WEAKNESS: ${weakness}`;
         return { dmg: 0, isWeak: false };
     }
 }
@@ -147,11 +222,58 @@ class BattleContext {
                 attack: new AttackAction(),
                 skill: new CSkillAction(),
                 zio_skill: new ZioSkillAction(),
+                scan: new ScanAction(),
                 heal: new HealAction(),
                 guard: new GuardAction(),
             };
             return map[strategyOrType].execute(user, target, gs);
         }
         return strategyOrType.execute(user, target, gs);
+    }
+}
+
+class AllyStrategy {
+    execute(gs) {
+        throw new Error('AllyStrategy.execute() must be implemented');
+    }
+}
+
+class AllyAttackStrategy extends AllyStrategy {
+    execute(gs) {
+        if (!gs.enemy || gs.enemy.hp <= 0) return;
+
+        const dmg = 4;
+        gs.enemy.hp = Math.max(0, gs.enemy.hp - dmg);
+
+        if (typeof log === 'function') {
+            log('player', `ALLY_PROCESS dealt ${dmg} bonus DMG.`);
+        }
+
+        if (typeof flashBattlePanel === 'function') {
+            flashBattlePanel('player-hit');
+        }
+    }
+}
+
+class AllyHealStrategy extends AllyStrategy {
+    execute(gs) {
+        if (!gs.player || gs.player.hp >= gs.player.mhp) return;
+
+        const heal = 5;
+        gs.player.hp = Math.min(gs.player.mhp, gs.player.hp + heal);
+
+        if (typeof log === 'function') {
+            log('heal', `PATCH_SPRITE restored ${heal} HP.`);
+        }
+    }
+}
+
+class AllyGuardStrategy extends AllyStrategy {
+    execute(gs) {
+        gs.guardActive = true;
+
+        if (typeof log === 'function') {
+            log('system', 'FIREWALL_DAEMON reinforced your guard.');
+        }
     }
 }

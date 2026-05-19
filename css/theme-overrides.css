@@ -21,3 +21,82 @@ body {
     color: var(--theme-color) !important;
     transition: all 0.2s ease;
 }
+
+/* === COMMAND COLORS === */
+
+#btn-attack {
+    color: #00ffff !important;
+    border-color: #00ffff !important;
+    text-shadow: 0 0 8px rgba(0, 255, 255, 0.7) !important;
+}
+
+#btn-skill {
+    color: #ff6633 !important;
+    border-color: #ff6633 !important;
+    text-shadow: 0 0 8px rgba(255, 102, 51, 0.7) !important;
+}
+
+#btn-zio {
+    color: #ffff33 !important;
+    border-color: #ffff33 !important;
+    text-shadow: 0 0 8px rgba(255, 255, 51, 0.75) !important;
+}
+
+#btn-heal {
+    color: #44ff88 !important;
+    border-color: #44ff88 !important;
+    text-shadow: 0 0 8px rgba(68, 255, 136, 0.75) !important;
+}
+
+#btn-guard {
+    color: #66aaff !important;
+    border-color: #66aaff !important;
+    text-shadow: 0 0 8px rgba(102, 170, 255, 0.75) !important;
+}
+
+#btn-hardware-menu {
+    color: #cc88ff !important;
+    border-color: #cc88ff !important;
+    text-shadow: 0 0 8px rgba(204, 136, 255, 0.75) !important;
+}
+
+#btn-undo {
+    color: #ff3333 !important;
+    border-color: #ff3333 !important;
+    text-shadow: 0 0 8px rgba(255, 51, 51, 0.8) !important;
+}
+
+#btn-attack:hover:not(:disabled) {
+    background-color: #00ffff !important;
+    color: #000000 !important;
+}
+
+#btn-skill:hover:not(:disabled) {
+    background-color: #ff6633 !important;
+    color: #000000 !important;
+}
+
+#btn-zio:hover:not(:disabled) {
+    background-color: #ffff33 !important;
+    color: #000000 !important;
+}
+
+#btn-heal:hover:not(:disabled) {
+    background-color: #44ff88 !important;
+    color: #000000 !important;
+}
+
+#btn-guard:hover:not(:disabled) {
+    background-color: #66aaff !important;
+    color: #000000 !important;
+}
+
+#btn-hardware-menu:hover:not(:disabled) {
+    background-color: #cc88ff !important;
+    color: #000000 !important;
+}
+
+#btn-undo:hover:not(:disabled) {
+    background-color: #ff3333 !important;
+    color: #000000 !important;
+}

@@ -5,11 +5,17 @@
     <title>MYTH.EXE</title>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/animations.css">
+    <link rel="stylesheet" href="css/theme-overrides.css">
 </head>
 <body>
 
 <div id="game-viewport">
     <div id="floor-indicator" style="font-family: monospace; color: #00ff00; font-weight: bold; margin-bottom: 5px;">&gt; LOCATION: THE_MAINFRAME // SECTOR_[01]/[10]</div>
+    <div id="system-phase-status">SYSTEM_PHASE: 0/8 [NEW]</div>
+    <div id="alignment-status">ALIGNMENT: ORDER 0 / CHAOS 0 / NULL 0</div>
+    <div id="compendium-status">COMPENDIUM: 0 ENTRIES</div>
+    <div id="credits-status">CACHE_CREDITS: 0</div>
+    <div id="save-status">SAVE: NONE</div>
     <canvas id="map-canvas" width="400" height="400"></canvas>
 
     <div id="battle-container" style="display: none;">
@@ -34,6 +40,8 @@
                 <div class="tag">[COMMAND_LINE]</div>
                 <div id="main-battle-menu">
                     <button id="btn-attack" class="cmd-btn" onclick="act('attack')">&gt; execute_attack.bin</button>
+                    <button id="btn-scan" class="cmd-btn" onclick="act('scan')">&gt; scan_target.exe</button>
+                    <button id="btn-negotiate" class="cmd-btn" onclick="act('negotiate')">&gt; negotiate_protocol.exe</button>
                     <button id="btn-skill" class="cmd-btn" onclick="act('skill')">&gt; inject_fire_agi.sh</button>
                     <button id="btn-zio" class="cmd-btn" onclick="act('zio_skill')" style="display: none;">&gt; inject_electro_zio.sh</button>
                     <button id="btn-heal" class="cmd-btn" onclick="act('heal')">&gt; run_dia_repair.patch</button>
@@ -63,6 +71,108 @@
                     <div class="bar-bg player-sp"><div id="p-sp-bar"></div></div>
                     <span id="p-sp-txt">20/20</span>
                 </div>
+
+                <div id="ally-status">ALLY_PROCESS: NONE</div>
+                <div id="utility-actions">
+                    <button id="btn-party-list" class="cmd-btn utility-btn" onclick="listParty()">&gt; list_party.exe</button>
+                    <button id="btn-compendium-list" class="cmd-btn utility-btn" onclick="listCompendium()">&gt; list_compendium.exe</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="log-panel"></div>
+
+        <div id="overlay">
+            <div id="overlay-title"></div>
+            <div id="overlay-sub"></div>
+        </div>
+    </div>
+
+    <div id="fusion-overlay" class="fusion-overlay">
+        <div id="fusion-window" class="terminal-box">
+            <div class="tag">[FUSION_TERMINAL.EXE]</div>
+
+            <div id="fusion-title">&gt; DAEMON_FUSION_PROTOCOL</div>
+
+            <div class="fusion-row">
+                <span>SOURCE_A:</span>
+                <span id="fusion-source-a">NONE</span>
+            </div>
+
+            <div class="fusion-row">
+                <span>SOURCE_B:</span>
+                <span id="fusion-source-b">NONE</span>
+            </div>
+
+            <div class="fusion-arrow">↓</div>
+
+            <div class="fusion-row fusion-result">
+                <span>RESULT:</span>
+                <span id="fusion-result">NONE</span>
+            </div>
+
+            <div id="fusion-warning"></div>
+
+            <div id="fusion-actions">
+                <button id="btn-fusion-confirm" class="cmd-btn" onclick="confirmFusion()">&gt; execute_fusion.exe</button>
+                <button id="btn-fusion-cancel" class="cmd-btn" onclick="closeFusionTerminal()">&gt; cancel_protocol.sys</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="shop-overlay" class="shop-overlay">
+        <div id="shop-window" class="terminal-box">
+            <div class="tag">[SHOP_TERMINAL.EXE]</div>
+
+            <div id="shop-title">&gt; CACHE_VENDOR_PROTOCOL</div>
+            <div id="shop-credits">CACHE_CREDITS: 0</div>
+
+            <div class="shop-row">
+                <span>repair_patch_small</span>
+                <span>+20 HP / 10 CREDITS</span>
+                <button class="cmd-btn" onclick="buyShopItem('hp')">&gt; buy</button>
+            </div>
+
+            <div class="shop-row">
+                <span>memory_pack_small</span>
+                <span>+10 SP / 12 CREDITS</span>
+                <button class="cmd-btn" onclick="buyShopItem('sp')">&gt; buy</button>
+            </div>
+
+            <div class="shop-row">
+                <span>full_sync_patch</span>
+                <span>FULL HP/SP / 30 CREDITS</span>
+                <button class="cmd-btn" onclick="buyShopItem('full')">&gt; buy</button>
+            </div>
+
+            <div id="shop-warning"></div>
+
+            <button id="btn-shop-close" class="cmd-btn" onclick="closeShopTerminal()">&gt; exit_shop.sys</button>
+        </div>
+    </div>
+
+    <div id="save-overlay" class="save-overlay">
+        <div id="save-window" class="terminal-box">
+            <div class="tag">[SAVE_TERMINAL.EXE]</div>
+
+            <div id="save-title">&gt; SYSTEM_SNAPSHOT_PROTOCOL</div>
+
+            <div id="save-summary">
+                <div>SECTOR: <span id="save-sector">??</span></div>
+                <div>HP/SP: <span id="save-hpsp">??</span></div>
+                <div>ALLIES: <span id="save-allies">0</span></div>
+                <div>CACHE_CREDITS: <span id="save-credits">0</span></div>
+                <div>ALIGNMENT: <span id="save-alignment">ORDER 0 / CHAOS 0 / NULL 0</span></div>
+                <div>SYSTEM_PHASE: <span id="save-phase">0/8</span></div>
+            </div>
+
+            <div id="save-current-status">LAST_SNAPSHOT: NONE</div>
+            <div id="save-warning"></div>
+
+            <div id="save-actions">
+                <button id="btn-save-create" class="cmd-btn" onclick="confirmSaveGame()">&gt; create_snapshot.sav</button>
+                <button id="btn-save-restore" class="cmd-btn" onclick="confirmRestoreGame()">&gt; restore_snapshot.sav</button>
+                <button id="btn-save-close" class="cmd-btn" onclick="closeSaveTerminal()">&gt; exit_terminal.sys</button>
             </div>
         </div>
     </div>
@@ -72,6 +182,10 @@
 <script src="js/strategies.js"></script>
 <script src="js/factory.js"></script>
 <script src="js/state.js"></script>
+<script src="js/memento.js"></script>
+<script src="js/decorator.js"></script>
+<script src="js/template.js"></script>
+<script src="js/iterator.js"></script>
 <script src="js/map.js"></script>
 <script src="js/command.js"></script>
 <script src="js/prototype.js"></script>

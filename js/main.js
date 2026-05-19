@@ -5,6 +5,11 @@ gs.attach(new PlayerObserver());
 gs.attach(new EnemyObserver());
 gs.attach(new TurnObserver());
 gs.attach(new PhaseObserver());
+gs.attach(new AllyObserver());
+gs.attach(new CompendiumObserver());
+gs.attach(new AlignmentObserver());
+gs.attach(new SystemPhaseObserver());
+gs.attach(new CreditsObserver());
 window.mediator = new CyberGridMediator(gs);
 
 function log(type, msg) {
@@ -17,6 +22,91 @@ function log(type, msg) {
     panel.scrollTop = panel.scrollHeight;
 }
 
+function registerCompendiumEnemy(enemy, source = 'UNKNOWN') {
+    if (!enemy || !enemy.name) return;
+    if (!gs || !(gs.compendium instanceof Map)) return;
+    if (gs.compendium.has(enemy.name)) return;
+
+    const entry = {
+        name: enemy.name,
+        type: enemy.type,
+        weakness: enemy.weakness || enemy.weak || 'none',
+        boss: !!enemy.boss,
+        source: source
+    };
+
+    gs.compendium.set(enemy.name, entry);
+    if (typeof log === 'function') {
+        log('system', `COMPENDIUM_UPDATED: ${entry.name} [${String(entry.type || 'UNKNOWN').toUpperCase()}]`);
+    }
+    gs.notify();
+}
+
+function addAlignment(type, amount = 1) {
+    if (!gs.alignment) {
+        gs.alignment = { order: 0, chaos: 0, null: 0 };
+    }
+
+    if (type === 'order') gs.alignment.order += amount;
+    if (type === 'chaos') gs.alignment.chaos += amount;
+    if (type === 'null') gs.alignment.null += amount;
+
+    if (typeof log === 'function') {
+        log('system', `ALIGNMENT_SHIFT: ${type.toUpperCase()} +${amount}`);
+    }
+
+    if (typeof gs.notify === 'function') {
+        gs.notify();
+    }
+}
+
+function getAlignmentRoute() {
+    const a = gs && gs.alignment ? gs.alignment : { order: 0, chaos: 0, null: 0 };
+    const order = Number(a.order) || 0;
+    const chaos = Number(a.chaos) || 0;
+    const nul = Number(a.null) || 0;
+
+    if (order > chaos && order > nul) return 'ORDER';
+    if (chaos > order && chaos > nul) return 'CHAOS';
+    return 'NULL';
+}
+
+function getSystemPhaseLabel() {
+    if (!gs || typeof gs.systemPhase !== 'number') return 'UNKNOWN';
+    if (gs.systemPhase === 0) return 'NEW';
+    if (gs.systemPhase === 4) return 'HALF';
+    if (gs.systemPhase === 8) return 'FULL';
+    return `PHASE_${gs.systemPhase}`;
+}
+
+function advanceSystemPhase() {
+    if (!gs) return;
+
+    gs.systemPhaseSteps = (gs.systemPhaseSteps || 0) + 1;
+    if (gs.systemPhaseSteps >= 4) {
+        gs.systemPhaseSteps = 0;
+        gs.systemPhase = ((gs.systemPhase || 0) + 1) % 9;
+        if (typeof log === 'function') {
+            log('system', `SYSTEM_PHASE_SHIFT: ${gs.systemPhase}/8 ${getSystemPhaseLabel()}`);
+        }
+        if (typeof gs.notify === 'function') {
+            gs.notify();
+        }
+    }
+}
+
+function getNegotiationPhaseModifier() {
+    const phase = gs && typeof gs.systemPhase === 'number' ? gs.systemPhase : 0;
+    if (phase === 0 || phase === 1) return 0.15;
+    if (phase === 7 || phase === 8) return -0.15;
+    return 0;
+}
+
+function getFusionAccidentChance() {
+    const phase = gs && typeof gs.systemPhase === 'number' ? gs.systemPhase : 0;
+    return phase === 8 ? 0.25 : 0.05;
+}
+
 function showOverlay(win) {
     const ttl = document.getElementById('overlay-title');
     const sub = document.getElementById('overlay-sub');
@@ -27,6 +117,467 @@ function showOverlay(win) {
     sub.textContent = win ? 'Shadow eliminated.' : 'Connection lost. Retry?';
     overlay.classList.add('show');
 }
+
+function saveGameState() {
+    if (!window.saveCaretaker || !window.GameMementoManager) return;
+
+    const memento = GameMementoManager.createSnapshot(gs, typeof MAP !== 'undefined' ? MAP : null);
+    saveCaretaker.save(memento);
+
+    if (typeof log === 'function') {
+        log('system', 'SAVE_TERMINAL: GAME_STATE_SNAPSHOT_CREATED');
+    }
+
+    updateSaveStatus();
+    if (typeof gs.notify === 'function') gs.notify();
+}
+
+function restoreLastSave() {
+    if (!window.saveCaretaker || !saveCaretaker.hasSave()) {
+        if (typeof log === 'function') log('system', 'RESTORE_FAILED: NO_SAVE_SNAPSHOT');
+        return false;
+    }
+
+    const ok = GameMementoManager.restoreSnapshot(
+        gs,
+        typeof MAP !== 'undefined' ? MAP : null,
+        saveCaretaker.load()
+    );
+
+    if (ok && typeof log === 'function') {
+        log('system', 'RESTORE_COMPLETE: LAST_SAVE_SNAPSHOT_LOADED');
+    }
+
+    updateSaveStatus();
+    return ok;
+}
+
+function updateSaveStatus() {
+    const el = document.getElementById('save-status');
+    if (!el) return;
+
+    el.textContent = window.saveCaretaker && saveCaretaker.hasSave()
+        ? 'SAVE: READY'
+        : 'SAVE: NONE';
+}
+
+function listParty() {
+    if (typeof AllyPartyIterator === 'undefined') return;
+
+    const iterator = new AllyPartyIterator(gs.allies || []);
+    let i = 1;
+
+    if (typeof log === 'function') log('system', 'PARTY_LIST:');
+
+    while (iterator.hasNext()) {
+        const ally = iterator.next();
+        if (typeof log === 'function' && ally) {
+            log('system', `${i}. ${ally.name} [${ally.type}]`);
+        }
+        i++;
+    }
+}
+
+function listCompendium() {
+    if (typeof CompendiumIterator === 'undefined') return;
+
+    const iterator = new CompendiumIterator(gs.compendium);
+    let i = 1;
+
+    if (typeof log === 'function') log('system', 'COMPENDIUM_LIST:');
+
+    while (iterator.hasNext()) {
+        const e = iterator.next();
+        if (typeof log === 'function' && e) {
+            log('system', `${i}. ${e.name} [${e.type}] WEAK: ${e.weakness}`);
+        }
+        i++;
+    }
+}
+
+function openSaveTerminal() {
+    console.log('openSaveTerminal called');
+
+    if (typeof gs === 'undefined') return;
+
+    if (gs.phase !== 'map') {
+        if (typeof log === 'function') log('system', 'SAVE_TERMINAL_DENIED: NOT_ON_MAP_PHASE');
+        return;
+    }
+
+    const requiredIds = [
+        'save-overlay',
+        'save-sector',
+        'save-hpsp',
+        'save-allies',
+        'save-credits',
+        'save-alignment',
+        'save-phase',
+        'save-current-status',
+        'save-warning',
+        'btn-save-restore'
+    ];
+
+    const missing = requiredIds.some(id => !document.getElementById(id));
+    if (missing) {
+        console.error('Save UI elements missing');
+        return;
+    }
+
+    updateSaveTerminalUI();
+
+    const overlay = document.getElementById('save-overlay');
+    if (overlay) overlay.classList.add('show');
+}
+
+function closeSaveTerminal() {
+    const overlay = document.getElementById('save-overlay');
+    if (overlay) overlay.classList.remove('show');
+}
+
+function updateSaveTerminalUI(message = '') {
+    const sectorEl = document.getElementById('save-sector');
+    const hpSpEl = document.getElementById('save-hpsp');
+    const alliesEl = document.getElementById('save-allies');
+    const creditsEl = document.getElementById('save-credits');
+    const alignmentEl = document.getElementById('save-alignment');
+    const phaseEl = document.getElementById('save-phase');
+    const currentStatusEl = document.getElementById('save-current-status');
+    const warningEl = document.getElementById('save-warning');
+    const restoreBtn = document.getElementById('btn-save-restore');
+
+    if (!sectorEl || !hpSpEl || !alliesEl || !creditsEl || !alignmentEl || !phaseEl || !currentStatusEl || !warningEl || !restoreBtn) {
+        console.error('Save UI elements missing');
+        return;
+    }
+
+    const floor = typeof MAP !== 'undefined' && MAP.currentFloor ? MAP.currentFloor : 1;
+    const p = gs.player || {};
+    const alliesCount = gs.allies ? gs.allies.length : 0;
+    const alignment = gs.alignment || { order: 0, chaos: 0, null: 0 };
+
+    sectorEl.textContent = String(floor).padStart(2, '0');
+    hpSpEl.textContent = `${p.hp}/${p.mhp} | ${p.sp}/${p.msp}`;
+    alliesEl.textContent = alliesCount;
+    creditsEl.textContent = gs.credits || 0;
+    alignmentEl.textContent = `ORDER ${alignment.order || 0} / CHAOS ${alignment.chaos || 0} / NULL ${alignment.null || 0}`;
+    phaseEl.textContent = `${gs.systemPhase || 0}/8`;
+    warningEl.textContent = message;
+
+    const hasSave = window.saveCaretaker && saveCaretaker.hasSave();
+    currentStatusEl.textContent = hasSave ? 'LAST_SNAPSHOT: READY' : 'LAST_SNAPSHOT: NONE';
+    restoreBtn.disabled = !hasSave;
+    updateSaveStatus();
+}
+
+function confirmSaveGame() {
+    if (!window.saveCaretaker || !window.GameMementoManager) {
+        updateSaveTerminalUI('SAVE_FAILED: MEMENTO_SYSTEM_MISSING');
+        return;
+    }
+
+    const memento = GameMementoManager.createSnapshot(
+        gs,
+        typeof MAP !== 'undefined' ? MAP : null
+    );
+
+    saveCaretaker.save(memento);
+
+    if (typeof log === 'function') {
+        log('system', 'SAVE_TERMINAL: GAME_STATE_SNAPSHOT_CREATED');
+    }
+
+    if (typeof gs.notify === 'function') {
+        gs.notify();
+    }
+
+    updateSaveTerminalUI('SAVE_COMPLETE: SNAPSHOT_READY');
+}
+
+function confirmRestoreGame() {
+    if (!window.saveCaretaker || !saveCaretaker.hasSave()) {
+        updateSaveTerminalUI('RESTORE_FAILED: NO_SAVE_SNAPSHOT');
+        if (typeof log === 'function') log('system', 'RESTORE_FAILED: NO_SAVE_SNAPSHOT');
+        return false;
+    }
+
+    const ok = GameMementoManager.restoreSnapshot(
+        gs,
+        typeof MAP !== 'undefined' ? MAP : null,
+        saveCaretaker.load()
+    );
+
+    if (!ok) {
+        updateSaveTerminalUI('RESTORE_FAILED: INVALID_SNAPSHOT');
+        return false;
+    }
+
+    if (typeof log === 'function') {
+        log('system', 'RESTORE_COMPLETE: LAST_SAVE_SNAPSHOT_LOADED');
+    }
+
+    closeSaveTerminal();
+    updateSaveStatus();
+
+    if (typeof gs.notify === 'function') {
+        gs.notify();
+    }
+
+    return true;
+}
+
+function flashBattlePanel(type) {
+    const panel = document.getElementById('enemy-view-window');
+    if (!panel) return;
+
+    panel.classList.remove(
+        'battle-hit-cyan',
+        'battle-hit-red',
+        'flash-effect',
+        'shake-effect',
+        'pulse'
+    );
+
+    // force animation reset
+    void panel.offsetWidth;
+
+    if (type === 'player-hit') {
+        panel.classList.add('battle-hit-cyan');
+    } else {
+        panel.classList.add('battle-hit-red');
+    }
+
+    setTimeout(() => {
+        panel.classList.remove('battle-hit-cyan', 'battle-hit-red');
+    }, 420);
+}
+
+function switchAlly() {
+    if (!gs.allies || gs.allies.length <= 1) {
+        if (typeof log === 'function') {
+            log('system', 'NO_OTHER_ALLY_PROCESS_AVAILABLE.');
+        }
+        return;
+    }
+
+    gs.activeAllyIndex = (gs.activeAllyIndex + 1) % gs.allies.length;
+    gs.ally = gs.allies[gs.activeAllyIndex];
+
+    if (typeof log === 'function') {
+        log('system', `ACTIVE_ALLY_CHANGED: ${gs.ally.name} [${gs.ally.type}]`);
+    }
+
+    gs.notify();
+}
+
+let pendingFusionA = null;
+let pendingFusionB = null;
+let pendingFusionResult = null;
+
+function openShopTerminal() {
+    if (!gs || gs.phase !== 'map') return;
+    const overlay = document.getElementById('shop-overlay');
+    updateShopUI();
+    if (overlay) overlay.classList.add('show');
+}
+
+function closeShopTerminal() {
+    const overlay = document.getElementById('shop-overlay');
+    if (overlay) overlay.classList.remove('show');
+}
+
+function updateShopUI(message = '') {
+    const creditsEl = document.getElementById('shop-credits');
+    const warningEl = document.getElementById('shop-warning');
+    if (creditsEl) creditsEl.textContent = `CACHE_CREDITS: ${gs.credits || 0}`;
+    if (warningEl) warningEl.textContent = message;
+}
+
+function buyShopItem(type) {
+    if (!gs || gs.phase !== 'map') return;
+
+    let command = null;
+    if (type === 'hp') command = new BuyHpCommand();
+    if (type === 'sp') command = new BuySpCommand();
+    if (type === 'full') command = new BuyFullRestoreCommand();
+    if (!command) return;
+
+    const success = command.execute(gs);
+    if (!success) {
+        updateShopUI('PURCHASE_DENIED: NOT_ENOUGH_CACHE_CREDITS');
+        if (typeof log === 'function') {
+            log('system', 'PURCHASE_DENIED: NOT_ENOUGH_CACHE_CREDITS');
+        }
+        return;
+    }
+
+    if (typeof log === 'function') {
+        log('heal', `PURCHASE_COMPLETE: ${type.toUpperCase()}`);
+    }
+    if (typeof gs.notify === 'function') {
+        gs.notify();
+    }
+    updateShopUI('PURCHASE_COMPLETE');
+}
+
+function openFusionTerminal() {
+    console.log('openFusionTerminal called');
+    console.log('Fusion terminal activated');
+
+    if (typeof gs === 'undefined') return;
+    if (gs.phase !== 'map') {
+        if (typeof log === 'function') {
+            log('system', 'FUSION_DENIED: NOT_ON_MAP_PHASE');
+        }
+        return;
+    }
+
+    const overlay = document.getElementById('fusion-overlay');
+    const sourceAEl = document.getElementById('fusion-source-a');
+    const sourceBEl = document.getElementById('fusion-source-b');
+    const resultEl = document.getElementById('fusion-result');
+    const warningEl = document.getElementById('fusion-warning');
+    const confirmBtn = document.getElementById('btn-fusion-confirm');
+
+    if (!overlay || !sourceAEl || !sourceBEl || !resultEl || !warningEl || !confirmBtn) {
+        console.error('Fusion UI elements missing');
+        return;
+    }
+
+    pendingFusionA = null;
+    pendingFusionB = null;
+    pendingFusionResult = null;
+
+    if (!Array.isArray(gs.allies) || gs.allies.length < 2) {
+        sourceAEl.textContent = gs.ally ? `${gs.ally.name} [${gs.ally.type}]` : 'NONE';
+        sourceBEl.textContent = 'MISSING_SECOND_ALLY';
+        resultEl.textContent = 'UNAVAILABLE';
+        warningEl.textContent = 'FUSION_DENIED: NEED_TWO_ALLY_PROCESSES';
+        confirmBtn.disabled = true;
+        overlay.classList.add('show');
+        return;
+    }
+
+    const firstIndex = gs.activeAllyIndex || 0;
+    const secondIndex = (firstIndex + 1) % gs.allies.length;
+    const a = gs.allies[firstIndex];
+    const b = gs.allies[secondIndex];
+
+    if (!a || !b || a === b) {
+        sourceAEl.textContent = a ? `${a.name} [${a.type}]` : 'NONE';
+        sourceBEl.textContent = b ? `${b.name} [${b.type}]` : 'NONE';
+        resultEl.textContent = 'INVALID';
+        warningEl.textContent = 'FUSION_DENIED: INVALID_SOURCE_PROCESSES';
+        confirmBtn.disabled = true;
+        overlay.classList.add('show');
+        return;
+    }
+
+    const fusedPreview = FusionFactory.fuse(a, b);
+    if (!fusedPreview) {
+        sourceAEl.textContent = `${a.name} [${a.type}]`;
+        sourceBEl.textContent = `${b.name} [${b.type}]`;
+        resultEl.textContent = 'INVALID';
+        warningEl.textContent = 'FUSION_DENIED: INVALID_SOURCE_PROCESSES';
+        confirmBtn.disabled = true;
+        overlay.classList.add('show');
+        return;
+    }
+
+    pendingFusionA = a;
+    pendingFusionB = b;
+    pendingFusionResult = fusedPreview;
+
+    sourceAEl.textContent = `${a.name} [${a.type}]`;
+    sourceBEl.textContent = `${b.name} [${b.type}]`;
+    resultEl.textContent = `${fusedPreview.name} [${fusedPreview.type}]`;
+    if ((gs.systemPhase || 0) === 8) {
+        warningEl.textContent = 'WARNING: FULL_PHASE MAY CORRUPT FUSION';
+    } else {
+        warningEl.textContent = 'READY: ACTIVE_ALLY + NEXT_ALLY WILL BE FUSED';
+    }
+    confirmBtn.disabled = false;
+    overlay.classList.add('show');
+}
+
+function closeFusionTerminal() {
+    const overlay = document.getElementById('fusion-overlay');
+    if (overlay) overlay.classList.remove('show');
+
+    pendingFusionA = null;
+    pendingFusionB = null;
+    pendingFusionResult = null;
+}
+
+function confirmFusion() {
+    if (!pendingFusionA || !pendingFusionB || !pendingFusionResult) {
+        if (typeof log === 'function') {
+            log('system', 'FUSION_DENIED: NO_PENDING_FUSION');
+        }
+        closeFusionTerminal();
+        return;
+    }
+
+    const a = pendingFusionA;
+    const b = pendingFusionB;
+    let fused = pendingFusionResult;
+
+    const accidentChance = typeof getFusionAccidentChance === 'function'
+        ? getFusionAccidentChance()
+        : 0.05;
+
+    if (Math.random() < accidentChance) {
+        fused = new Ally('NULL_CHIMERA', 'GLITCH', new AllyAttackStrategy());
+        fused.fused = true;
+        fused.fusionAccident = true;
+        if (typeof log === 'function') {
+            log('system', 'FUSION_ACCIDENT: SYSTEM_PHASE_FULL_CORRUPTION');
+        }
+    }
+
+    if (!Array.isArray(gs.allies) || !gs.allies.includes(a) || !gs.allies.includes(b)) {
+        if (typeof log === 'function') {
+            log('system', 'FUSION_DENIED: SOURCE_NOT_IN_PARTY');
+        }
+        closeFusionTerminal();
+        return;
+    }
+
+    gs.allies = gs.allies.filter(ally => ally !== a && ally !== b);
+    gs.allies.push(fused);
+    gs.ally = fused;
+    gs.activeAllyIndex = gs.allies.length - 1;
+
+    if (typeof log === 'function') {
+        log('system', `FUSION_COMPLETE: ${a.name} + ${b.name} => ${fused.name} [${fused.type}]`);
+    }
+
+    if (typeof gs.notify === 'function') {
+        gs.notify();
+    }
+
+    closeFusionTerminal();
+}
+
+window.openFusionTerminal = openFusionTerminal;
+window.closeFusionTerminal = closeFusionTerminal;
+window.confirmFusion = confirmFusion;
+window.openShopTerminal = openShopTerminal;
+window.closeShopTerminal = closeShopTerminal;
+window.buyShopItem = buyShopItem;
+window.saveGameState = saveGameState;
+window.restoreLastSave = restoreLastSave;
+window.updateSaveStatus = updateSaveStatus;
+window.listParty = listParty;
+window.listCompendium = listCompendium;
+window.openSaveTerminal = openSaveTerminal;
+window.closeSaveTerminal = closeSaveTerminal;
+window.updateSaveTerminalUI = updateSaveTerminalUI;
+window.confirmSaveGame = confirmSaveGame;
+window.confirmRestoreGame = confirmRestoreGame;
+window.advanceSystemPhase = advanceSystemPhase;
+window.getNegotiationPhaseModifier = getNegotiationPhaseModifier;
+window.getFusionAccidentChance = getFusionAccidentChance;
 
 function drawPlayer() {
     const canvas = document.getElementById('player-sprite');
@@ -66,27 +617,95 @@ function drawPlayer() {
     c.fillRect(30, 74, 14, 6);
 }
 
+function scaleEnemyByFloor(enemy) {
+    if (!enemy) return;
+
+    const floor = typeof MAP !== 'undefined' && MAP.currentFloor
+        ? MAP.currentFloor
+        : 1;
+
+    const hpBonus = floor * 2;
+
+    enemy.hp = (enemy.hp || 0) + hpBonus;
+
+    if (typeof enemy.maxHp === 'number') {
+        enemy.maxHp += hpBonus;
+    }
+
+    if (typeof enemy.mhp === 'number') {
+        enemy.mhp += hpBonus;
+    }
+
+    // fallback keby enemy nemal maxHp ani mhp
+    if (typeof enemy.maxHp !== 'number' && typeof enemy.mhp !== 'number') {
+        enemy.maxHp = enemy.hp;
+        enemy.mhp = enemy.hp;
+    }
+
+    if (typeof log === 'function') {
+        log('system', `ENEMY_SCALING: +${hpBonus} HP FROM SECTOR ${floor}`);
+    }
+}
+
 function newBattle() {
     gs.player.hp = gs.player.mhp;
     gs.player.sp = gs.player.msp;
     startBattle();
 }
 
-function startBattle() {
+function startBattle(bossFloor = null) {
+    const oldEndScreen = document.getElementById('myth-pure-end-screen');
+    if (oldEndScreen) oldEndScreen.remove();
+
+    const overlay = document.getElementById('overlay');
+    if (overlay) overlay.classList.remove('show');
+
     drawPlayer();
     gs.guardActive = false;
-    gs.enemy = EnemyFactory.rand();
+    if (bossFloor !== null) {
+        gs.enemy = EnemyFactory.bossForFloor(bossFloor);
+        if (!gs.enemy) {
+            gs.enemy = EnemyFactory.rand();
+            scaleEnemyByFloor(gs.enemy);
+        } else if (typeof log === 'function') {
+            log('system', `BOSS_ENCOUNTER: ${gs.enemy.name}`);
+        }
+        if (typeof BossIntroFactory !== 'undefined' && gs.enemy) {
+            BossIntroFactory.forFloor(bossFloor).playIntro(gs.enemy);
+        }
+    } else {
+        gs.enemy = EnemyFactory.rand();
+        scaleEnemyByFloor(gs.enemy);
+    }
+    if (!Array.isArray(gs.allies)) {
+        gs.allies = [];
+    }
+    if (gs.allies.length === 0) {
+        const starter = AllyFactory.rand();
+        gs.allies.push(starter);
+        gs.ally = starter;
+        gs.activeAllyIndex = 0;
+    } else if (!gs.ally) {
+        gs.activeAllyIndex = Math.min(gs.activeAllyIndex || 0, gs.allies.length - 1);
+        gs.ally = gs.allies[gs.activeAllyIndex];
+    }
 
-    if (gs.enemy) {
+    if (gs.enemy && !gs.enemy.boss) {
         gs.enemy.mhp = 15;
         gs.enemy.hp = 15;
         gs.enemy.maxHp = 15;
         gs.enemy.atk = typeof gs.enemy.atk !== 'undefined' ? gs.enemy.atk : 2;
         gs.enemy.name = gs.enemy.name || "CORRUPTED BYTE";
-        gs.enemy.weakness = gs.enemy.weakness || "ELEC";
+    }
+    if (gs.enemy) {
+        gs.enemy.weakness = gs.enemy.weakness || gs.enemy.weak || "none";
+        gs.enemy.weak = gs.enemy.weakness;
+        gs.enemy.scanned = false;
     }
 
     gs.alreadyGotOneMore = false;
+    gs.rewardApplied = false;
+    gs.negotiationResolved = false;
     gs.commandHistory = [];
     gs.notifyMessage = '> ENCOUNTER_LOG: GLITCH DETECTED';
     gs.notify();
@@ -94,15 +713,230 @@ function startBattle() {
     gs.setState('player');
 }
 
+function maybePrepareEnemyClone() {
+    if (gs.enemy && gs.enemy.canClone && gs.enemy.hp <= (gs.enemy.maxHp / 2) && !gs.enemy.hasCloned) {
+        try {
+            gs.enemy.hasCloned = true;
+            const clone = (typeof gs.enemy.clone === 'function') ? gs.enemy.clone() : null;
+            if (clone) {
+                gs.spawnedClone = clone;
+                console.log(`⚠️ SMT REPLICATION: ${gs.enemy.name} spawned backup ${clone.name}`);
+                if (typeof window.mediator !== 'undefined') {
+                    window.mediator.broadcast('SYSTEM_LOG', { msg: `> WARNING: REPLICATION CELL GENERATED` });
+                }
+            }
+        } catch (e) {
+            console.error('Clone creation failed', e);
+        }
+    }
+}
+
+function handleEnemyDefeatIfNeeded() {
+    if (!(gs.enemy && gs.enemy.hp <= 0)) return false;
+    registerCompendiumEnemy(gs.enemy, 'DEFEATED');
+    if (!gs.negotiationResolved) {
+        addAlignment('order', 1);
+    }
+
+    const enemyWindow = document.getElementById('enemy-view-window');
+    const enemyAscii = document.getElementById('enemy-ascii-art');
+ 
+    document.querySelectorAll('.cmd-btn').forEach(btn => { 
+        if (btn) btn.disabled = true; 
+    }); 
+
+    if (enemyAscii && enemyAscii.textContent) {
+        const originalText = enemyAscii.textContent;
+        let iterations = 0;
+        const maxIterations = 8;
+ 
+        const dissolveInterval = setInterval(() => {
+            iterations++;
+            if (!enemyAscii || !enemyAscii.textContent) { 
+                clearInterval(dissolveInterval); 
+                return; 
+            }
+            const textArray = originalText.split("");
+            for (let i = 0; i < textArray.length; i++) {
+                if (textArray[i] === '\n') continue; 
+                if (Math.random() < (iterations / maxIterations)) {
+                    const glitchChars = ['0', '1', 'X', '·', ' '];
+                    textArray[i] = glitchChars[Math.floor(Math.random() * glitchChars.length)];
+                }
+            }
+            enemyAscii.textContent = textArray.join("");
+            if (iterations >= maxIterations) {
+                clearInterval(dissolveInterval);
+            }
+        }, 30);
+    }
+
+    if (gs.enemy.canClone && gs.spawnedClone && gs.enemy !== gs.spawnedClone) {  
+        if (window.mediator) {  
+            try { window.mediator.broadcast('SYSTEM_LOG', { msg: `> REPLICATING THREAD...` }); } catch (e) {}  
+        }  
+  
+        if (enemyWindow) {
+            enemyWindow.style.transition = "all 0.3s ease";
+            enemyWindow.style.opacity = "0.1";
+            enemyWindow.style.transform = "scale(0.9) skewX(10deg)";
+        }
+
+        setTimeout(() => {
+            gs.enemy = gs.spawnedClone;  
+            gs.spawnedClone = null;  
+
+            if (enemyAscii) enemyAscii.textContent = gs.enemy.ascii;
+            const nameElement = document.getElementById('e-name-txt');
+            if (nameElement) nameElement.textContent = gs.enemy.name;
+
+            if (enemyWindow) {
+                enemyWindow.style.opacity = "1";
+                enemyWindow.style.transform = "scale(1)";
+                enemyWindow.style.transition = "";
+            }
+
+            document.querySelectorAll('.cmd-btn').forEach(btn => { 
+                if (btn) btn.disabled = false; 
+            });
+
+            if (window.mediator) {  
+                try { window.mediator.broadcast('SYSTEM_LOG', { msg: `> NEW REPLICA ACTIVE: ${gs.enemy.name}` }); } catch (e) {}  
+            }  
+
+            gs.notify();  
+            gs.setState('enemy'); 
+        }, 400);
+
+        return true; 
+    } else {
+        if (window.mediator) {
+            try { window.mediator.broadcast('SYSTEM_LOG', { msg: `> CORE MELTDOWN: ${gs.enemy.name} CRITICAL FAILURE.` }); } catch (e) {}
+        }
+
+        if (enemyWindow) {
+            enemyWindow.style.transition = "all 0.4s ease";
+            enemyWindow.style.transform = "scale(0)";
+            enemyWindow.style.opacity = "0";
+        }
+
+        setTimeout(() => {
+            if (enemyWindow) {
+                enemyWindow.style.transform = "";
+                enemyWindow.style.opacity = "";
+                enemyWindow.style.transition = "";
+            }
+            triggerBattleEndScreen(true); 
+        }, 500);
+
+        return true; 
+    }
+}
+
+function getNegotiationChance(enemy) {
+    let chance = 0.50;
+    const hpMax = enemy.mhp || enemy.maxHp || 1;
+    const hpHalfOrLess = enemy.hp <= Math.floor(hpMax / 2);
+    const enemyType = String(enemy.type || '').toUpperCase();
+    const isBossType = enemyType === 'MINI_BOSS' || enemyType === 'MAJOR_BOSS' || enemyType === 'FINAL_BOSS';
+
+    if (enemy.scanned) chance += 0.20;
+    if (hpHalfOrLess) chance += 0.15;
+    if (isBossType || enemy.boss) chance -= 0.20;
+
+    if (typeof getNegotiationPhaseModifier === 'function') {
+        const phaseMod = getNegotiationPhaseModifier();
+        chance += phaseMod;
+        if (typeof log === 'function') {
+            if (phaseMod > 0) log('system', 'SYSTEM_PHASE_BONUS: NEGOTIATION +15%');
+            if (phaseMod < 0) log('system', 'SYSTEM_PHASE_PENALTY: NEGOTIATION -15%');
+        }
+    }
+
+    if (chance < 0.10) chance = 0.10;
+    if (chance > 0.85) chance = 0.85;
+    return chance;
+}
+
+function resolveNegotiation() {
+    if (!gs.enemy) return;
+    if (gs.negotiationResolved) return;
+
+    if (gs.enemy.boss) {
+        if (typeof log === 'function') log('system', 'NEGOTIATION_DENIED: BOSS_PROCESS_LOCKED');
+        gs.notify();
+        return;
+    }
+
+    const cost = 5;
+    if (gs.player.sp < cost) {
+        if (typeof log === 'function') log('system', 'NEGOTIATION_FAILED: NOT_ENOUGH_SP');
+        gs.notify();
+        return;
+    }
+
+    gs.negotiationResolved = true;
+    gs.player.sp -= cost;
+    gs.phase = 'negotiation';
+    gs.notifyMessage = '> NEGOTIATION_PROTOCOL_ACTIVE...';
+    gs.notify();
+
+    const chance = getNegotiationChance(gs.enemy);
+    const success = Math.random() < chance;
+
+    if (success) {
+        const recruited = AllyFactory.fromEnemy(gs.enemy);
+        if (!recruited) {
+            if (typeof log === 'function') log('system', 'NEGOTIATION_DENIED: BOSS_PROCESS_LOCKED');
+            gs.notify();
+            gs.setState('enemy');
+            return;
+        }
+
+        if (!Array.isArray(gs.allies)) gs.allies = [];
+        gs.allies.push(recruited);
+        if (!gs.ally) {
+            gs.ally = recruited;
+            gs.activeAllyIndex = gs.allies.length - 1;
+        }
+
+        if (typeof log === 'function') {
+            log('system', `NEGOTIATION_SUCCESS: ${recruited.name} JOINED AS ALLY_PROCESS`);
+        }
+        registerCompendiumEnemy(gs.enemy, 'RECRUITED');
+        addAlignment('chaos', 1);
+        gs.enemy.hp = 0;
+        gs.notify();
+        triggerBattleEndScreen(true);
+        return;
+    }
+
+    if (typeof log === 'function') log('system', 'NEGOTIATION_FAILED: ENEMY_REJECTED_PROTOCOL');
+    gs.notify();
+    gs.setState('enemy');
+}
+
 function act(type) {
     if (gs.phase !== 'player') return;
 
     const allowed = gs.player.getAvailableSkills ? gs.player.getAvailableSkills() : ['attack', 'skill', 'heal', 'guard'];
+    if (!allowed.includes('scan')) {
+        allowed.push('scan');
+    }
+    if (!allowed.includes('negotiate')) {
+        allowed.push('negotiate');
+    }
     if (!allowed.includes(type)) return;
+
+    if (type === 'negotiate') {
+        resolveNegotiation();
+        return;
+    }
 
     let strategy;
     switch (type) {
     case 'attack': strategy = new AttackAction(); break;
+    case 'scan': strategy = new ScanAction(); break;
     case 'skill': strategy = new CSkillAction(); break;
     case 'zio_skill': strategy = new ZioSkillAction(); break;
     case 'heal': strategy = new HealAction(); break;
@@ -121,117 +955,8 @@ function act(type) {
         gs.enemy.hp = Math.max(0, gs.enemy.hp);
     }
 
-    if (gs.enemy && gs.enemy.canClone && gs.enemy.hp <= (gs.enemy.maxHp / 2) && !gs.enemy.hasCloned) {
-        try {
-            gs.enemy.hasCloned = true;
-            const clone = (typeof gs.enemy.clone === 'function') ? gs.enemy.clone() : null;
-            if (clone) {
-                gs.spawnedClone = clone;
-                console.log(`⚠️ SMT REPLICATION: ${gs.enemy.name} spawned backup ${clone.name}`);
-                if (typeof window.mediator !== 'undefined') {
-                    window.mediator.broadcast('SYSTEM_LOG', { msg: `> WARNING: REPLICATION CELL GENERATED` });
-                }
-            }
-        } catch (e) {
-            console.error('Clone creation failed', e);
-        }
-    }
-
-    if (gs.enemy && gs.enemy.hp <= 0) {
-        const enemyWindow = document.getElementById('enemy-view-window');
-        const enemyAscii = document.getElementById('enemy-ascii-art');
-     
-        document.querySelectorAll('.cmd-btn').forEach(btn => { 
-            if (btn) btn.disabled = true; 
-        }); 
-
-        if (enemyAscii && enemyAscii.textContent) {
-            let originalText = enemyAscii.textContent;
-            let iterations = 0;
-            const maxIterations = 8;
-     
-            const dissolveInterval = setInterval(() => {
-                iterations++;
-                if (!enemyAscii || !enemyAscii.textContent) { 
-                    clearInterval(dissolveInterval); 
-                    return; 
-                }
-                let textArray = originalText.split("");
-                for (let i = 0; i < textArray.length; i++) {
-                    if (textArray[i] === '\n') continue; 
-                    if (Math.random() < (iterations / maxIterations)) {
-                        const glitchChars = ['0', '1', 'X', '·', ' '];
-                        textArray[i] = glitchChars[Math.floor(Math.random() * glitchChars.length)];
-                    }
-                }
-                enemyAscii.textContent = textArray.join("");
-                if (iterations >= maxIterations) {
-                    clearInterval(dissolveInterval);
-                }
-            }, 30);
-        }
-
-        if (gs.enemy.canClone && gs.spawnedClone && gs.enemy !== gs.spawnedClone) {  
-            if (window.mediator) {  
-                try { window.mediator.broadcast('SYSTEM_LOG', { msg: `> REPLICATING THREAD...` }); } catch (e) {}  
-            }  
-      
-            if (enemyWindow) {
-                enemyWindow.style.transition = "all 0.3s ease";
-                enemyWindow.style.opacity = "0.1";
-                enemyWindow.style.transform = "scale(0.9) skewX(10deg)";
-            }
-
-            setTimeout(() => {
-                gs.enemy = gs.spawnedClone;  
-                gs.spawnedClone = null;  
-
-                if (enemyAscii) enemyAscii.textContent = gs.enemy.ascii;
-                const nameElement = document.getElementById('e-name-txt');
-                if (nameElement) nameElement.textContent = gs.enemy.name;
-
-                if (enemyWindow) {
-                    enemyWindow.style.opacity = "1";
-                    enemyWindow.style.transform = "scale(1)";
-                    enemyWindow.style.transition = "";
-                }
-
-                document.querySelectorAll('.cmd-btn').forEach(btn => { 
-                    if (btn) btn.disabled = false; 
-                });
-
-                if (window.mediator) {  
-                    try { window.mediator.broadcast('SYSTEM_LOG', { msg: `> NEW REPLICA ACTIVE: ${gs.enemy.name}` }); } catch (e) {}  
-                }  
-
-                gs.notify();  
-                gs.setState('enemy'); 
-            }, 400);
-
-            return; 
-        } else {
-            if (window.mediator) {
-                try { window.mediator.broadcast('SYSTEM_LOG', { msg: `> CORE MELTDOWN: ${gs.enemy.name} CRITICAL FAILURE.` }); } catch (e) {}
-            }
-
-            if (enemyWindow) {
-                enemyWindow.style.transition = "all 0.4s ease";
-                enemyWindow.style.transform = "scale(0)";
-                enemyWindow.style.opacity = "0";
-            }
-
-            setTimeout(() => {
-                if (enemyWindow) {
-                    enemyWindow.style.transform = "";
-                    enemyWindow.style.opacity = "";
-                    enemyWindow.style.transition = "";
-                }
-                triggerBattleEndScreen(true); 
-            }, 500);
-
-            return; 
-        }
-    }
+    maybePrepareEnemyClone();
+    if (handleEnemyDefeatIfNeeded()) return;
 
     if (gs.notifyMessage) {
         const txt = document.getElementById('turn-text');
@@ -240,11 +965,19 @@ function act(type) {
     gs.notify();
 
     if (dmgDone > 0) {
+        flashBattlePanel('player-hit');
         if (typeof window.mediator !== 'undefined') {
             setTimeout(() => {
                 window.mediator.broadcast('PLAYER_ATTACK_SUCCESS', { msg: `> HIT: ${dmgDone} DAMAGE` });
             }, 30);
         }
+    }
+
+    if (gs.ally && typeof gs.ally.act === 'function' && gs.enemy && gs.enemy.hp > 0) {
+        gs.ally.act(gs);
+        gs.notify();
+        maybePrepareEnemyClone();
+        if (handleEnemyDefeatIfNeeded()) return;
     }
 
     if (result && result.isWeak && !gs.alreadyGotOneMore) {
@@ -259,6 +992,19 @@ function act(type) {
 
 function enemyTurn() {
     if (gs.phase !== 'enemy') return;
+
+    if (typeof StatusDecoratorManager !== 'undefined') {
+        StatusDecoratorManager.onTurnStart(gs.enemy, gs);
+        if (gs.enemy && gs.enemy.hp <= 0) {
+            if (handleEnemyDefeatIfNeeded()) return;
+            return;
+        }
+
+        if (!StatusDecoratorManager.canAct(gs.enemy, gs)) {
+            gs.setState('player');
+            return;
+        }
+    }
 
     if (gs.enemy && gs.enemy.canClone && gs.enemy.hp < (gs.enemy.mhp / 2) && Math.random() < 0.35) {
         const malwareClone = (typeof gs.enemy.clone === 'function') ? gs.enemy.clone() : null;
@@ -294,6 +1040,11 @@ function enemyTurn() {
     }
 
     if (gs.player.hp <= 0) {
+        if (window.saveCaretaker && saveCaretaker.hasSave()) {
+            if (typeof log === 'function') log('system', 'RESTORE_AVAILABLE: LOADING_LAST_SNAPSHOT');
+            restoreLastSave();
+            return;
+        }
         gs.setState('lose');
         endBattleScene('CRITICAL ERROR: HOST SYSTEM COMPROMISED');
         return;
@@ -304,6 +1055,9 @@ function enemyTurn() {
         if (txt) txt.textContent = '> ENEMY ACTION: ' + gs.enemy.name + ' counters!';
     }
     gs.notify();
+    if (dmg > 0) {
+        flashBattlePanel('enemy-hit');
+    }
     window.mediator.broadcast('DAMAGE_TAKEN', { dmg: dmg });
 
     setTimeout(() => {
@@ -330,6 +1084,35 @@ function endBattleScene(message) {
 function triggerBattleEndScreen(isVictory) {
     let mythEndScreen = document.getElementById('myth-pure-end-screen');
     if (mythEndScreen) mythEndScreen.remove();
+    const isBossVictory = Boolean(isVictory && gs && gs.enemy && gs.enemy.boss);
+    const isFinalBossVictory = Boolean(isBossVictory && typeof MAP !== 'undefined' && MAP.currentFloor === 15);
+
+    if (isBossVictory && typeof MAP !== 'undefined' && MAP.defeatedBossFloors) {
+        MAP.defeatedBossFloors.add(MAP.currentFloor);
+    }
+    if (isFinalBossVictory && gs && gs.compendium instanceof Map && typeof log === 'function') {
+        log('system', `COMPENDIUM_COMPLETE_CHECK: ${gs.compendium.size} ENTRIES RECORDED`);
+    }
+
+    if (isVictory && gs && gs.player && !gs.rewardApplied) {
+        const hpGain = 10;
+        const spGain = 10;
+        const creditGain = gs.enemy && gs.enemy.boss ? 25 : 8;
+
+        gs.rewardApplied = true;
+        gs.player.hp = Math.min(gs.player.mhp, gs.player.hp + hpGain);
+        gs.player.sp = Math.min(gs.player.msp, gs.player.sp + spGain);
+        gs.credits = (gs.credits || 0) + creditGain;
+
+        if (typeof log === 'function') {
+            log('heal', `POST_BATTLE_RECOVERY: +${hpGain} HP / +${spGain} SP`);
+            log('system', `CACHE_CREDITS_ACQUIRED: +${creditGain}`);
+        }
+
+        if (typeof gs.notify === 'function') {
+            gs.notify();
+        }
+    }
 
     const currentThemeColor = document.documentElement.style.getPropertyValue('--theme-color') || "#00ff00";
     const finalColor = isVictory ? currentThemeColor : "#ff0000";
@@ -350,9 +1133,31 @@ function triggerBattleEndScreen(isVictory) {
     mythEndScreen.style.fontFamily = "'Courier New', monospace";
     mythEndScreen.style.color = finalColor;
 
-    const title = isVictory ? `▲ TARTARUS_FLOOR_${gs.floor || 1}_CLEAR.EXE ▲` : "▼ SYSTEM_FATAL_FAILURE.SYS ▼";
-    const rewards = isVictory ? `+50xp Cached Data\nTartarus Progress: ${gs.floor || 1}/15` : "Core Status: Terminated";
-    const message = isVictory ? 'Hostile threat successfully purged. Access to next memory sector granted.' : 'Your sector connection has been severed.';
+    let finalEndingTitle = '';
+    let finalEndingSubtitle = '';
+    if (isFinalBossVictory) {
+        const route = getAlignmentRoute();
+        if (route === 'ORDER') {
+            finalEndingTitle = 'ORDER ENDING';
+            finalEndingSubtitle = 'SYSTEM_RESTORED: MAINFRAME SECURED';
+        } else if (route === 'CHAOS') {
+            finalEndingTitle = 'CHAOS ENDING';
+            finalEndingSubtitle = 'DAEMON_NETWORK_RELEASED: CONTROL BROKEN';
+        } else {
+            finalEndingTitle = 'NULL ENDING';
+            finalEndingSubtitle = 'BALANCE_REACHED: MYTH.EXE STABILIZED';
+        }
+    }
+
+    const title = isFinalBossVictory
+        ? finalEndingTitle
+        : (isVictory ? `▲ TARTARUS_FLOOR_${gs.floor || 1}_CLEAR.EXE ▲` : "▼ SYSTEM_FATAL_FAILURE.SYS ▼");
+    const rewards = isFinalBossVictory
+        ? '+999xp Root Cache\nMainframe Status: Liberated'
+        : (isVictory ? `+50xp Cached Data\nTartarus Progress: ${gs.floor || 1}/15` : "Core Status: Terminated");
+    const message = isFinalBossVictory
+        ? finalEndingSubtitle
+        : (isVictory ? 'Hostile threat successfully purged. Access to next memory sector granted.' : 'Your sector connection has been severed.');
 
     mythEndScreen.innerHTML = `
         <div id="myth-end-card" style="text-align: center; padding: 30px; background: #000; border-radius: 4px; max-width: 450px; width: 85%;">
@@ -386,13 +1191,16 @@ function triggerBattleEndScreen(isVictory) {
 
     document.getElementById('myth-close-btn').addEventListener('click', () => {
         mythEndScreen.remove();
+
+        // Skry stary VICTORY/DEFEATED overlay, aby nezostal v dalsom battle
+        const overlay = document.getElementById('overlay');
+        if (overlay) {
+            overlay.classList.remove('show');
+        }
+
         document.querySelectorAll('.cmd-btn').forEach(btn => { 
             if (btn) btn.disabled = false; 
         });
-
-        if (typeof showOverlay === 'function') {
-            showOverlay(true); 
-        }
         
         if (typeof gs !== 'undefined' && typeof gs.setState === 'function') {
             gs.setState('map');
@@ -492,3 +1300,4 @@ gs.floor = 1;
 updateTartarusTheme();
 gs.setState('map');
 MAP.init();
+updateSaveStatus();

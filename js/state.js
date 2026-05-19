@@ -59,6 +59,19 @@ class GameState {
         this.alreadyGotOneMore = false;
         this.player = new Player();
         this.enemy = null;
+        this.ally = null;
+        this.allies = [];
+        this.activeAllyIndex = 0;
+        this.negotiationResolved = false;
+        this.compendium = new Map();
+        this.alignment = {
+            order: 0,
+            chaos: 0,
+            null: 0
+        };
+        this.systemPhase = 0;
+        this.systemPhaseSteps = 0;
+        this.credits = 0;
     }
 
     attach(observer) {
