@@ -298,7 +298,7 @@ const MAP = {
     init() {
         this.canvas = document.getElementById('map-canvas');
         this.ctx = this.canvas.getContext('2d');
-        this.nextEncounter = 8 + Math.floor(Math.random() * 7);
+        this.nextEncounter = 10 + Math.floor(Math.random() * 7);
 
         // Vygenerujeme prve poschodie
         this.generateFloor(20, 15);
@@ -736,7 +736,7 @@ const MAP = {
 
         if (this.steps >= this.nextEncounter) {
             this.steps = 0;
-            this.nextEncounter = 8 + Math.floor(Math.random() * 7);
+            this.nextEncounter = 10 + Math.floor(Math.random() * 7);
             startBattle();
         }
     }

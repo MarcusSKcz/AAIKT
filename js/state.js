@@ -35,7 +35,7 @@ class Player {
     constructor() {
         this.hp = 60;
         this.mhp = 60;
-        this.atk = 9;
+        this.atk = 10;
         this.hardware = new ThermalRig();
         this.sp = this.hardware.msp;
     }

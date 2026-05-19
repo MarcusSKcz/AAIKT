@@ -25,6 +25,10 @@ class GameCaretaker {
     hasSave() {
         return this.lastSave !== null;
     }
+
+    clear() {
+        this.lastSave = null;
+    }
 }
 
 class GameMementoManager {

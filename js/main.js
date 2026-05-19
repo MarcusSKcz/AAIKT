@@ -1,5 +1,6 @@
 const gs  = new GameState();
 const ctx = new BattleContext();
+const DEMO_BALANCE = true;
 
 gs.attach(new PlayerObserver());
 gs.attach(new EnemyObserver());
@@ -719,7 +720,7 @@ function scaleEnemyByFloor(enemy) {
         ? MAP.currentFloor
         : 1;
 
-    const hpBonus = Math.floor(floor * 1.5);
+    const hpBonus = Math.floor(floor * 1);
 
     enemy.hp = (enemy.hp || 0) + hpBonus;
 
@@ -1294,13 +1295,15 @@ function enemyTurn() {
     }
 
     if (gs.player.hp <= 0) {
-        if (window.saveCaretaker && saveCaretaker.hasSave()) {
+        if (hasSaveSnapshot()) {
             if (typeof log === 'function') log('system', 'RESTORE_AVAILABLE: LOADING_LAST_SNAPSHOT');
             restoreLastSave();
             return;
         }
         gs.setState('lose');
-        endBattleScene('CRITICAL ERROR: HOST SYSTEM COMPROMISED');
+        endBattleScene('CRITICAL ERROR: HOST SYSTEM COMPROMISED', () => {
+            resetGameRun('GAME_OVER_NO_SAVE');
+        });
         return;
     }
 
@@ -1330,10 +1333,14 @@ function doEnemy() {
     enemyTurn();
 }
 
-function endBattleScene(message) {
+function endBattleScene(message, onComplete) {
     const txt = document.getElementById('turn-text');
     if (txt) txt.textContent = '> ' + message;
     setTimeout(() => {
+        if (typeof onComplete === 'function') {
+            onComplete();
+            return;
+        }
         gs.setState('map');
     }, 1200);
 }
@@ -1352,8 +1359,8 @@ function triggerBattleEndScreen(isVictory) {
     }
 
     if (isVictory && gs && gs.player && !gs.rewardApplied && !gs.negotiationResolved) {
-        const hpGain = gs.enemy && gs.enemy.boss ? 15 : 8;
-        const spGain = gs.enemy && gs.enemy.boss ? 10 : 5;
+        const hpGain = gs.enemy && gs.enemy.boss ? 15 : 10;
+        const spGain = gs.enemy && gs.enemy.boss ? 12 : 8;
         const creditGain = gs.enemy && gs.enemy.boss ? 25 : 8;
 
         gs.rewardApplied = true;
@@ -1485,7 +1492,12 @@ function triggerBattleEndScreen(isVictory) {
         document.querySelectorAll('.cmd-btn').forEach(btn => { 
             if (btn) btn.disabled = false; 
         });
-        
+
+        if (isFinalBossVictory) {
+            resetGameAfterFinalBoss();
+            return;
+        }
+
         if (typeof gs !== 'undefined' && typeof gs.setState === 'function') {
             gs.setState('map');
         }
@@ -1555,6 +1567,89 @@ function undoLastAction() {
     lastCmd.undo();
 }
 
+function hasSaveSnapshot() {
+    return !!(window.saveCaretaker
+        && typeof saveCaretaker.hasSave === 'function'
+        && saveCaretaker.hasSave());
+}
+
+function resetGameRun(reason = 'SYSTEM_REBOOT') {
+    if (typeof closeFusionTerminal === 'function') closeFusionTerminal();
+    if (typeof closeShopTerminal === 'function') closeShopTerminal();
+    if (typeof closeSaveTerminal === 'function') closeSaveTerminal();
+    if (typeof closeHelpOverlay === 'function') closeHelpOverlay();
+
+    const mythEndScreen = document.getElementById('myth-pure-end-screen');
+    if (mythEndScreen) mythEndScreen.remove();
+    const overlay = document.getElementById('overlay');
+    if (overlay) overlay.classList.remove('show');
+
+    gs.phase = 'map';
+    gs.player = new Player();
+    gs.enemy = null;
+    gs.ally = null;
+    gs.allies = [];
+    gs.activeAllyIndex = 0;
+    gs.credits = 0;
+    gs.alignment = { order: 0, chaos: 0, null: 0 };
+    gs.systemPhase = 0;
+    gs.systemPhaseSteps = 0;
+    gs.compendium = new Map();
+    gs.playerBuffs = { tarukaja: 0, rakukaja: 0, sukukaja: 0 };
+    gs.enemyBuffs = { tarukaja: 0, rakukaja: 0, sukukaja: 0 };
+    gs.guardActive = false;
+    gs.alreadyGotOneMore = false;
+    gs.negotiationResolved = false;
+    gs.rewardApplied = false;
+    gs.allyWinBonusApplied = false;
+    gs.dropApplied = false;
+    gs.preemptiveStrike = false;
+    gs.enemyAmbush = false;
+    gs.enemySkipNextTurn = false;
+    gs.encounterType = 'normal';
+    gs.commandHistory = [];
+    gs.spawnedClone = null;
+    gs.floor = 1;
+
+    if (window.saveCaretaker && typeof saveCaretaker.clear === 'function') {
+        saveCaretaker.clear();
+    } else if (window.saveCaretaker) {
+        saveCaretaker.lastSave = null;
+    }
+
+    if (typeof MAP !== 'undefined') {
+        MAP.currentFloor = 1;
+        MAP.steps = 0;
+        MAP.nextEncounter = 10 + Math.floor(Math.random() * 7);
+        MAP.animationFrame = 0;
+        MAP.defeatedBossFloors = new Set();
+        if (typeof MAP.generateFloor === 'function') {
+            MAP.generateFloor(20, 15);
+        }
+        if (MAP.canvas && MAP.grid && MAP.grid[0]) {
+            MAP.canvas.width = MAP.grid[0].length * MAP.tileSize;
+            MAP.canvas.height = MAP.grid.length * MAP.tileSize;
+        }
+        if (typeof MAP.updateFloorUI === 'function') MAP.updateFloorUI();
+        if (typeof MAP.draw === 'function') MAP.draw();
+    }
+
+    if (typeof log === 'function') {
+        if (reason === 'GAME_OVER_NO_SAVE') {
+            log('system', 'GAME_OVER_RESET: NO_SAVE_SNAPSHOT_FOUND');
+        }
+        log('system', 'NEW_RUN_INITIALIZED: SYSTEM_REBOOT_COMPLETE');
+    }
+
+    if (typeof updateSaveStatus === 'function') updateSaveStatus();
+    if (typeof gs.notify === 'function') gs.notify();
+    gs.setState('map');
+}
+
+function resetGameAfterFinalBoss() {
+    resetGameRun('FINAL_BOSS_CLEAR');
+}
+
 function updateTartarusTheme() {
     try {
         if (typeof gs === 'undefined') {
@@ -1602,6 +1697,17 @@ window.toggleHardwareMenu = toggleHardwareMenu;
 window.cancelHardwareMenu = cancelHardwareMenu;
 window.selectHardware = selectHardware;
 window.undoLastAction = undoLastAction;
+window.hasSaveSnapshot = hasSaveSnapshot;
+window.resetGameAfterFinalBoss = resetGameAfterFinalBoss;
+window.__debugForceDefeat = function () {
+    if (!gs || !gs.player) return false;
+    gs.player.hp = 0;
+    if (typeof gs.notify === 'function') gs.notify();
+    return true;
+};
+window.__debugHasSave = function () {
+    return hasSaveSnapshot();
+};
 window.toggleBuffMenu = toggleBuffMenu;
 window.cancelBuffMenu = cancelBuffMenu;
 

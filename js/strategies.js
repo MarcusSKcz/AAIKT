@@ -34,7 +34,7 @@ function applyWeaknessExploit(user, target, gs, dmg, elementName) {
         return { dmg, exploited: false };
     }
 
-    const bonusDmg = 6;
+    const bonusDmg = 8;
     const spRecover = 3;
     const boostedDmg = dmg + bonusDmg;
     const nextSp = Math.min(user.msp, user.sp + spRecover);
@@ -55,7 +55,7 @@ function applyWeaknessExploit(user, target, gs, dmg, elementName) {
 
 class AttackAction extends AttackStrategy {
     execute(user, target, gs) {
-        let dmg = Number.isFinite(user.atk) ? user.atk : 0;
+        let dmg = 12 + Math.floor(Math.random() * 3);
         const overclockTurns = getPlayerBuffTurns(gs, 'tarukaja');
         if (overclockTurns > 0) {
             dmg = Math.floor(dmg * 1.25);
@@ -63,7 +63,7 @@ class AttackAction extends AttackStrategy {
                 log('system', 'OVERCLOCK_BOOST: DAMAGE_OUTPUT_UP');
             }
         }
-        const isCrit = Math.random() < 0.15;
+        const isCrit = Math.random() < 0.10;
         if (isCrit) dmg = Math.floor(dmg * 1.5);
         target.hp = Math.max(0, target.hp - dmg);
         consumePlayerBuffTurn(gs, 'tarukaja');
@@ -90,8 +90,7 @@ class CSkillAction extends AttackStrategy {
         }
 
         user.sp -= this.cost;
-        const atk = Number.isFinite(user.atk) ? user.atk : 0;
-        let dmg = Math.floor(atk * 1.5);
+        let dmg = 18;
         const overclockTurns = getPlayerBuffTurns(gs, 'tarukaja');
         if (overclockTurns > 0) {
             dmg = Math.floor(dmg * 1.25);
@@ -139,8 +138,7 @@ class ZioSkillAction extends AttackStrategy {
             return { dmg: 0, isWeak: false };
         }
         user.sp -= this.cost;
-        const atk = Number.isFinite(user.atk) ? user.atk : 0;
-        let dmg = Math.floor(atk * 1.5);
+        let dmg = 18;
         const overclockTurns = getPlayerBuffTurns(gs, 'tarukaja');
         if (overclockTurns > 0) {
             dmg = Math.floor(dmg * 1.25);
@@ -448,7 +446,7 @@ class AllyAttackStrategy extends AllyStrategy {
     execute(gs) {
         if (!gs.enemy || gs.enemy.hp <= 0) return;
 
-        const dmg = 5;
+        const dmg = 6 + Math.floor(Math.random() * 3);
         gs.enemy.hp = Math.max(0, gs.enemy.hp - dmg);
 
         if (typeof log === 'function') {

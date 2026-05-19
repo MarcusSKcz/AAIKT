@@ -74,13 +74,46 @@ function normalizeAlly(ally, defaultSync = 50) {
 
 class CacheImpBin extends Enemy {
     constructor() {
-        super('CACHE_IMP.BIN', 'IMP', 'DATA_GREMLIN', 24, 5, 'fire', new BerserkerStrategy());
+        super('CACHE_IMP.BIN', 'IMP', 'DATA_GREMLIN', 18, 5, 'fire', new BerserkerStrategy());
         this.ascii =
 `  .----.
  ( o  o )
   | -- |
  /|____|\\
    /  \\`;
+        this.hp = 18;
+        this.maxHp = 18;
+        this.mhp = 18;
+        this.canClone = false;
+        normalizeEnemy(this);
+    }
+}
+
+class StaticGhostNet extends Enemy {
+    constructor() {
+        super('STATIC_GHOST.NET', 'GHO', 'SIGNAL_SPIRIT', 20, 6, 'electric', new SpellcasterStrategy());
+        this.ascii =
+`   .--.
+  ( .. )
+   \\__/
+  /|  |\\
+   /  \\`;
+        this.hp = 20;
+        this.maxHp = 20;
+        this.mhp = 20;
+        this.canClone = false;
+        normalizeEnemy(this);
+    }
+}
+
+class NullSlimeTmp extends Enemy {
+    constructor() {
+        super('NULL_SLIME.tmp', 'SLM', 'CORRUPTED_DATA', 24, 4, 'fire', new BerserkerStrategy());
+        this.ascii =
+`  .~~~~.
+ (  oo  )
+ (  __  )
+  '----'`;
         this.hp = 24;
         this.maxHp = 24;
         this.mhp = 24;
@@ -89,15 +122,15 @@ class CacheImpBin extends Enemy {
     }
 }
 
-class StaticGhostNet extends Enemy {
+class StackSerpentDll extends Enemy {
     constructor() {
-        super('STATIC_GHOST.NET', 'GHO', 'SIGNAL_SPIRIT', 28, 6, 'electric', new SpellcasterStrategy());
+        super('STACK_SERPENT.dll', 'SER', 'MEMORY_BEAST', 28, 7, 'electric', new AggressiveStrategy());
         this.ascii =
-`   .--.
-  ( .. )
-   \\__/
-  /|  |\\
-   /  \\`;
+`   __
+  /  \\__
+ /__/\\  \\
+ \\  \\/__/
+  \\____/`;
         this.hp = 28;
         this.maxHp = 28;
         this.mhp = 28;
@@ -106,50 +139,17 @@ class StaticGhostNet extends Enemy {
     }
 }
 
-class NullSlimeTmp extends Enemy {
-    constructor() {
-        super('NULL_SLIME.tmp', 'SLM', 'CORRUPTED_DATA', 34, 4, 'fire', new BerserkerStrategy());
-        this.ascii =
-`  .~~~~.
- (  oo  )
- (  __  )
-  '----'`;
-        this.hp = 34;
-        this.maxHp = 34;
-        this.mhp = 34;
-        this.canClone = false;
-        normalizeEnemy(this);
-    }
-}
-
-class StackSerpentDll extends Enemy {
-    constructor() {
-        super('STACK_SERPENT.dll', 'SER', 'MEMORY_BEAST', 38, 7, 'electric', new AggressiveStrategy());
-        this.ascii =
-`   __
-  /  \\__
- /__/\\  \\
- \\  \\/__/
-  \\____/`;
-        this.hp = 38;
-        this.maxHp = 38;
-        this.mhp = 38;
-        this.canClone = false;
-        normalizeEnemy(this);
-    }
-}
-
 class BlueScreenShade extends Enemy {
     constructor() {
-        super('BLUE_SCREEN_SHADE', 'BSD', 'SYSTEM_ERROR', 42, 8, 'none', new SpellcasterStrategy());
+        super('BLUE_SCREEN_SHADE', 'BSD', 'SYSTEM_ERROR', 32, 8, 'none', new SpellcasterStrategy());
         this.ascii =
 ` [ ERROR ]
  | 0  0 |
  |  !!  |
  [______]`;
-        this.hp = 42;
-        this.maxHp = 42;
-        this.mhp = 42;
+        this.hp = 32;
+        this.maxHp = 32;
+        this.mhp = 32;
         this.canClone = false;
         normalizeEnemy(this);
     }
@@ -157,63 +157,13 @@ class BlueScreenShade extends Enemy {
 
 class RegistryMimic extends Enemy {
     constructor() {
-        super('REGISTRY_MIMIC', 'RGM', 'FAKE_PROCESS', 30, 7, 'fire', new BerserkerStrategy());
+        super('REGISTRY_MIMIC', 'RGM', 'FAKE_PROCESS', 24, 7, 'fire', new BerserkerStrategy());
         this.ascii =
 `  ______
  | REG  |
  | o  o |
  |  <>  |
  |______|`;
-        this.hp = 30;
-        this.maxHp = 30;
-        this.mhp = 30;
-        this.canClone = false;
-        normalizeEnemy(this);
-    }
-}
-
-class PacketBat extends Enemy {
-    constructor() {
-        super('PACKET_BAT', 'BAT', 'NETWORK_DEMON', 26, 6, 'electric', new BerserkerStrategy());
-        this.ascii =
-` \\  ^^  /
-  \\_oo_/
-   /__\\
-  /____\\`;
-        this.hp = 26;
-        this.maxHp = 26;
-        this.mhp = 26;
-        this.canClone = false;
-        normalizeEnemy(this);
-    }
-}
-
-class HeapGolem extends Enemy {
-    constructor() {
-        super('HEAP_GOLEM', 'HGM', 'MEMORY_GUARD', 50, 9, 'fire', new AggressiveStrategy());
-        this.ascii =
-`  [####]
-  |0  0|
-  | -- |
- /|____|\\
-  _/  \\_`;
-        this.hp = 50;
-        this.maxHp = 50;
-        this.mhp = 50;
-        this.canClone = false;
-        normalizeEnemy(this);
-    }
-}
-
-class CorruptedByte extends Enemy {
-    constructor() {
-        super('CORRUPTED BYTE', '⬡', 'byte', 24, 6, 'electric', new BerserkerStrategy());
-        this.ascii =
-` [X]-[0]-[X]
-  |  X  |
- [0]-[X]-[0]
-  |  0  |
- [X]-[0]-[X]`;
         this.hp = 24;
         this.maxHp = 24;
         this.mhp = 24;
@@ -222,9 +172,59 @@ class CorruptedByte extends Enemy {
     }
 }
 
+class PacketBat extends Enemy {
+    constructor() {
+        super('PACKET_BAT', 'BAT', 'NETWORK_DEMON', 20, 6, 'electric', new BerserkerStrategy());
+        this.ascii =
+` \\  ^^  /
+  \\_oo_/
+   /__\\
+  /____\\`;
+        this.hp = 20;
+        this.maxHp = 20;
+        this.mhp = 20;
+        this.canClone = false;
+        normalizeEnemy(this);
+    }
+}
+
+class HeapGolem extends Enemy {
+    constructor() {
+        super('HEAP_GOLEM', 'HGM', 'MEMORY_GUARD', 38, 9, 'fire', new AggressiveStrategy());
+        this.ascii =
+`  [####]
+  |0  0|
+  | -- |
+ /|____|\\
+  _/  \\_`;
+        this.hp = 38;
+        this.maxHp = 38;
+        this.mhp = 38;
+        this.canClone = false;
+        normalizeEnemy(this);
+    }
+}
+
+class CorruptedByte extends Enemy {
+    constructor() {
+        super('CORRUPTED BYTE', '⬡', 'byte', 20, 6, 'electric', new BerserkerStrategy());
+        this.ascii =
+` [X]-[0]-[X]
+  |  X  |
+ [0]-[X]-[0]
+  |  0  |
+ [X]-[0]-[X]`;
+        this.hp = 20;
+        this.maxHp = 20;
+        this.mhp = 20;
+        this.canClone = false;
+        normalizeEnemy(this);
+    }
+}
+
 class KernelWarden extends Enemy {
     constructor() {
-       super('KERNEL WARDEN', '◈', 'warden', 36, 8, 'fire', new AggressiveStrategy());
+       super('KERNEL WARDEN', '◈', 'warden', 28, 8, 'fire', new AggressiveStrategy());
         this.ascii =
 `    .---.
    /     \\
@@ -232,9 +232,9 @@ class KernelWarden extends Enemy {
    \\  ^  /
     |||||
    |||||||`;
-       this.hp = 36;
-       this.maxHp = 36;
-       this.mhp = 36;
+       this.hp = 28;
+       this.maxHp = 28;
+       this.mhp = 28;
        this.canClone = false;
        normalizeEnemy(this);
    }
@@ -242,7 +242,7 @@ class KernelWarden extends Enemy {
 
 class DaemonPrime extends Enemy {
     constructor() {
-       super('DAEMON PRIME', '✦', 'daemon', 52, 10, 'none', new SpellcasterStrategy());
+       super('DAEMON PRIME', '✦', 'daemon', 40, 10, 'none', new SpellcasterStrategy());
         this.ascii =
 `  _   _
  ( )_( )
@@ -250,9 +250,9 @@ class DaemonPrime extends Enemy {
    \\_ -_/_/ )
    (   _   /
     \\_/_\\_/`;
-       this.hp = 52;
-       this.maxHp = 52;
-       this.mhp = 52;
+       this.hp = 40;
+       this.maxHp = 40;
+       this.mhp = 40;
        this.canClone = false;
        normalizeEnemy(this);
    }
@@ -261,11 +261,11 @@ class DaemonPrime extends Enemy {
 // New replicating enemy type
 class ReplicatingGlitch extends Enemy {
     constructor() {
-        super('REPLICA CORE', '⎔', 'glitch', 34, 7, 'fire', new BerserkerStrategy());
+        super('REPLICA CORE', '⎔', 'glitch', 28, 7, 'fire', new BerserkerStrategy());
         this.ascii = `  ▲_▲  \n <[0.0]>\n  ▼_▼  `;
-        this.hp = 34;
-        this.maxHp = 34;
-        this.mhp = 34;
+        this.hp = 28;
+        this.maxHp = 28;
+        this.mhp = 28;
         this.canClone = true;
         normalizeEnemy(this);
     }
@@ -279,7 +279,7 @@ class EnemyFactory {
             return EnemyFactory.createBossEnemy({
                 name: 'FIREWALL_SENTINEL.EXE',
                 type: 'SECURITY_DAEMON',
-                hp: 70,
+                hp: 55,
                 atk: 10,
                 weakness: 'electric',
                 ascii:
@@ -298,7 +298,7 @@ class EnemyFactory {
             return EnemyFactory.createBossEnemy({
                 name: 'KERNEL_WRAITH.SYS',
                 type: 'CORRUPTED_CORE',
-                hp: 105,
+                hp: 80,
                 atk: 14,
                 weakness: 'fire',
                 ascii:
@@ -317,7 +317,7 @@ class EnemyFactory {
             return EnemyFactory.createBossEnemy({
                 name: 'ROOT_DAEMON_666',
                 type: 'FINAL_PROCESS',
-                hp: 150,
+                hp: 110,
                 atk: 18,
                 weakness: 'none',
                 ascii:
